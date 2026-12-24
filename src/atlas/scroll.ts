@@ -8,6 +8,18 @@ const pins = [...landmarks.querySelectorAll("a")];
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const locations = pins.map(({ dataset }) => [Number(dataset.x) / 1672, Number(dataset.y) / 941]);
 
+const preview = stage.querySelector<HTMLImageElement>(".underpainting")!;
+if (!day.complete) stage.classList.add("loading");
+const paintingReady = day.decode().then(() => {
+  stage.classList.remove("loading");
+  window.setTimeout(() => preview.remove(), 400);
+  return true;
+}, () => {
+  day.hidden = true;
+  stage.classList.remove("loading");
+  return false;
+});
+
 function clamp(n: number) {
   return Math.max(0, Math.min(1, n));
 }
@@ -78,10 +90,10 @@ function resize() {
 }
 
 async function start() {
-  if (motion.matches || atlas) return;
+  if (!(await paintingReady) || motion.matches || atlas) return;
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true });
   if (!context) return;
-  const [module] = await Promise.all([import("./render"), day.decode(), night.decode()]);
+  const [module] = await Promise.all([import("./render"), night.decode()]);
   atlas = await module.createAtlas(canvas, context, day, night, locations);
   resize();
 }

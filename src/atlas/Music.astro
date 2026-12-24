@@ -22,7 +22,6 @@ import track from "../assets/dusty-lute.mp3?url";
   const contact = document.querySelector<HTMLElement>("#epilogue .contact")!;
   const archive = document.querySelector<HTMLElement>(".archive")!;
   const context = new AudioContext();
-  const startup = new AbortController();
   let gain: GainNode | undefined;
   let hideTimer = 0;
 
@@ -44,10 +43,6 @@ import track from "../assets/dusty-lute.mp3?url";
     const playing = context.state === "running" && !!gain;
     player.classList.toggle("playing", playing);
     button.ariaLabel = playing ? "Pause music" : "Play music";
-    if (context.state === "running" && !startup.signal.aborted) {
-      startup.abort();
-      void loadTrack();
-    }
   }
 
   async function loadTrack() {
@@ -73,14 +68,17 @@ import track from "../assets/dusty-lute.mp3?url";
     }
   }
 
-  function unlock(event: Event) {
-    if (event.isTrusted && !button.contains(event.target as Node)) void context.resume();
+  async function toggle() {
+    if (context.state === "running" && gain) {
+      await context.suspend();
+      return;
+    }
+    if (context.state !== "running") await context.resume();
+    if (!gain && !document.hidden) await loadTrack();
   }
 
-  function toggle() {
-    if (context.state !== "running") void context.resume();
-    else if (!gain) void loadTrack();
-    else void context.suspend();
+  function pause() {
+    if (context.state === "running") void context.suspend();
   }
 
   function positionPlayer() {
@@ -109,12 +107,15 @@ import track from "../assets/dusty-lute.mp3?url";
   });
   window.addEventListener("scroll", positionPlayer, { passive: true });
   window.addEventListener("resize", positionPlayer);
-  document.addEventListener("click", unlock, { signal: startup.signal });
-  document.addEventListener("keydown", unlock, { signal: startup.signal });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pause();
+  });
+  window.addEventListener("pagehide", pause);
   context.addEventListener("statechange", syncPlayback);
   positionPlayer();
   adjustVolume();
   syncPlayback();
+  if (context.state === "running" && !document.hidden) void loadTrack();
   player.hidden = false;
 </script>
 

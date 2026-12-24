@@ -29,6 +29,7 @@ const route = [
 <!doctype html>
 <html lang="en">
   <head>
+    <link rel="preload" as="image" href={day.src} fetchpriority="high" />
     <Head title="Thomas Chaigneau — Founding Engineer at Material Difference"
       description="I’m Thomas Chaigneau, a founding engineer at Material Difference. I build data pipelines and machine learning infrastructure for mineral exploration." />
   </head>
@@ -38,8 +39,9 @@ const route = [
       <div id="painting">
         <div class="stage">
           <div class="world">
+            <Image class="underpainting" src={painting} width={120} format="webp" quality={55} alt="" loading="eager" />
             <img id="day" src={day.src} alt="" width="1672" height="941" fetchpriority="high" />
-            <img id="night" src={night.src} alt="" width="1672" height="941" />
+            <img id="night" src={night.src} alt="" width="1672" height="941" fetchpriority="low" />
             <canvas hidden aria-hidden="true"></canvas>
             <div class="shade"></div>
             <div id="landmarks" hidden role="group" aria-label="Career landmarks">
@@ -51,6 +53,16 @@ const route = [
               <a class="pin source" href="#open-source" data-x="821" data-y="761"><span>Open source</span></a>
             </div>
           </div>
+          <svg class="compass" viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="31" fill="none" stroke="currentColor" opacity=".62" />
+            <circle cx="40" cy="40" r="27" fill="none" stroke="currentColor" stroke-dasharray="1 6.07" />
+            <path d="M40 1v13m0 52v13M1 40h13m52 0h13" stroke="currentColor" />
+            <g>
+              <path d="M40 10l5 30-5 30-5-30z" fill="currentColor" />
+              <path d="M40 10l5 30H35z" fill="#ff771f" />
+              <circle cx="40" cy="40" r="3" fill="#291a0e" />
+            </g>
+          </svg>
           <header>
             <a class="brand" href="#painting">Thomas Chaigneau</a>
             <nav aria-label="Main">

@@ -3,6 +3,15 @@
 ### Requirement: Homepage transition
 The homepage SHALL show the painting first and use scroll position to reveal the 3D map.
 
+#### Scenario: Load the painting
+- **WHEN** the visitor waits for the full painting
+- **THEN** the page shows a small preview and a compass
+- **AND** the visitor can use the navigation.
+
+#### Scenario: Keep the preview
+- **WHEN** the browser cannot load the full painting
+- **THEN** the page hides the compass and keeps the preview.
+
 #### Scenario: Reverse the transition
 - **WHEN** a visitor scrolls to the map and back to the top
 - **THEN** the painting returns and the title stays readable.
@@ -98,7 +107,11 @@ The homepage SHALL let visitors play, pause and adjust the volume of a music loo
 #### Scenario: Start music
 - **WHEN** a visitor opens the homepage
 - **THEN** the music starts at 5% volume if the browser permits playback
-- **AND** if the browser blocks playback, the music starts on the first permitted interaction.
+- **AND** if the browser blocks playback, only the play button starts the music.
+
+#### Scenario: Leave the page
+- **WHEN** the visitor leaves the homepage or hides the tab
+- **THEN** the music stops until the visitor selects play.
 
 #### Scenario: Keep music paused
 - **WHEN** a visitor pauses the music and continues to use the page

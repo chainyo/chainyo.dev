@@ -19,18 +19,40 @@ test("music starts quietly without a click when autoplay is allowed", async ({ p
   }
 });
 
-test("a first interaction starts blocked music and a manual pause lasts", async ({ page }) => {
+test("links and keyboard navigation never unlock blocked music", async ({ page }) => {
+  const tracks: string[] = [];
+  page.on("request", request => {
+    if (request.url().endsWith(".mp3")) tracks.push(request.url());
+  });
+  await page.goto("/");
+  const play = page.getByRole("button", { name: "Play music" });
+  const navigation = page.getByRole("navigation", { name: "Main" });
+  const [blog] = await Promise.all([
+    page.waitForEvent("popup"),
+    navigation.getByRole("link", { name: "Blog" }).click(),
+  ]);
+  await expect(blog).toHaveURL("/blog");
+  await blog.close();
+  await navigation.getByRole("link", { name: "Projects" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Personal projects." })).toBeInViewport();
+  await expect(play).toBeVisible();
+  expect(tracks).toHaveLength(0);
+});
+
+test("leaving the page pauses music until the visitor presses play", async ({ page }) => {
   await page.goto("/");
   const play = page.getByRole("button", { name: "Play music" });
   const pause = page.getByRole("button", { name: "Pause music" });
   await expect(play).toBeVisible();
-  await page.mouse.click(400, 400);
+  await play.click();
   await expect(pause).toBeVisible();
-  await pause.click();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
   await expect(play).toBeVisible();
   await page.mouse.click(400, 400);
   await page.keyboard.press("ArrowDown");
   await expect(play).toBeVisible();
+  await play.click();
+  await expect(pause).toBeVisible();
 });
 
 test("the keyboard controls keep the volume across pause and resume", async ({ page }) => {

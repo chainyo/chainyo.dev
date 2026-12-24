@@ -25,7 +25,31 @@ a:hover, h2 span { color:var(--ember) }
 .world, .world > :is(img,canvas,.shade,#landmarks) {
   position:absolute; inset:0; width:100%; height:100%;
 }
-.world { z-index:-1 }
+.world { z-index:-1; background:radial-gradient(ellipse at 68% 32%,#654124,#23170f 50%,#090604 90%) }
+.underpainting { filter:blur(8px); transform:scale(1.05) }
+.compass {
+  display:none;
+  position:absolute;
+  width:clamp(54px,5vw,76px);
+  top:55%; left:60%;
+  transform:translate(-50%,-50%);
+  color:#ffe1b3;
+  filter:drop-shadow(0 1px 5px #1c0c02);
+  pointer-events:none;
+}
+.loading .compass { display:block }
+.loading #day { opacity:0 }
+@media (prefers-reduced-motion:no-preference) {
+  #day { transition:opacity .35s ease-out }
+  .loading .compass { animation:appear .24s .25s backwards }
+  .compass g { transform-origin:center; animation:bearing 3s ease-in-out infinite }
+  @keyframes appear { from { opacity:0 } }
+  @keyframes bearing {
+    0%,100% { transform:rotate(-28deg) }
+    55% { transform:rotate(38deg) }
+    75% { transform:rotate(25deg) }
+  }
+}
 #night { opacity:var(--progress) }
 .shade {
   background:linear-gradient(180deg,#0007,transparent 16%,transparent 80%,#0004),
@@ -121,6 +145,7 @@ h1 {
   .shade { background:linear-gradient(90deg,#090604ad,transparent 58%),linear-gradient(0deg,#0008,transparent 22%) }
 }
 @media (max-aspect-ratio: 1/1) {
+  .compass { left:50%; top:62% }
   :root { --gutter:5vw }
   .world {
     inset:auto auto 0 -43%; width:150%; height:72%;
