@@ -138,7 +138,7 @@ test("the lava and ridge particles move while the markers stay still", async ({ 
   await expect(page.locator("canvas")).toBeVisible();
   await scroll(page, 1);
   const landmarks = page.getByRole("group", { name: "Career landmarks" });
-  const source = landmarks.getByRole("link", { name: "Open source" });
+  const source = landmarks.getByRole("link", { name: "Open source", exact: true });
   await expect(source).toBeInViewport();
   const marker = await source.boundingBox();
   const route = () => page.screenshot({ clip: { x: 550, y: 465, width: 200, height: 115 } });
@@ -150,7 +150,7 @@ test("the lava and ridge particles move while the markers stay still", async ({ 
   await expect.poll(async () => background.equals(await ridge()), frames).toBe(false);
   expect(await source.boundingBox()).toEqual(marker);
   await source.click();
-  await expect(page.getByRole("heading", { name: "Open source." })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Open source contributions." })).toBeInViewport();
 });
 
 test("the route works without WebGL", async ({ page }) => {
@@ -425,7 +425,9 @@ for (const width of [320, 768, 1440]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/#open-source");
-    const contributions = page.getByRole("region", { name: "Open source." });
+    const contributions = page.getByRole("region", { name: "Open source contributions." });
+    const index = page.getByRole("navigation", { name: "Section index" });
+    await expect(index.getByRole("link", { name: "Open source", exact: true })).toBeInViewport();
     const projects = page.getByRole("region", { name: "Personal projects." });
     await expect(contributions.getByRole("group").first()).toHaveAccessibleName("Hugging Face");
     const kubeply = contributions.getByRole("group", { name: "Kubeply" });
