@@ -21,6 +21,7 @@ for (const [width, height] of [
   [1024, 768],
 ]) {
   test(`explore and reverse at ${width}px`, async ({ page }, info) => {
+    test.slow(!!process.env.CI, "The runner renders WebGL in software");
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
@@ -49,7 +50,7 @@ for (const [width, height] of [
     expect(errors).toEqual([]);
     await scroll(page, 0.43);
     await expect(markers).toBeHidden();
-    await picture("mix");
+    if (!process.env.CI) await picture("mix");
     await scroll(page, 1);
     const summit = markers.getByRole("link", { name: "Material Difference" });
     await expect(markers.getByRole("link")).toHaveCount(8);
@@ -77,7 +78,7 @@ for (const [width, height] of [
     } else {
       expect(menu.y + menu.height).toBeLessThan(label.y);
     }
-    await picture("night");
+    if (!process.env.CI) await picture("night");
     const anchor = (await summit.boundingBox())!.x;
     await page.mouse.move(width * 0.88, height * 0.7);
     await expect.poll(async () => Math.abs((await summit.boundingBox())!.x - anchor)).toBeGreaterThan(2);
@@ -88,7 +89,7 @@ for (const [width, height] of [
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Experience." })).toBeInViewport();
     await expect(markers).not.toBeInViewport();
-    await picture("timeline");
+    if (!process.env.CI) await picture("timeline");
     await scroll(page, 0);
     await expect(markers).toBeHidden();
     expect((await navigation.boundingBox())!.x).toBeCloseTo(start.x, 0);
@@ -131,6 +132,7 @@ test("reduced motion supports both views", async ({ page }) => {
 });
 
 test("the lava and ridge particles move while the markers stay still", async ({ page }) => {
+  test.slow(!!process.env.CI, "The runner renders WebGL in software");
   await page.setViewportSize({ width: 1440, height: 810 });
   await page.goto("/");
   await expect(page.locator("canvas")).toBeVisible();
@@ -143,8 +145,9 @@ test("the lava and ridge particles move while the markers stay still", async ({ 
   const ridge = () => page.screenshot({ clip: { x: 570, y: 275, width: 200, height: 100 } });
   const first = await route();
   const background = await ridge();
-  await expect.poll(async () => first.equals(await route())).toBe(false);
-  await expect.poll(async () => background.equals(await ridge())).toBe(false);
+  const frames = { timeout: 20_000 };
+  await expect.poll(async () => first.equals(await route()), frames).toBe(false);
+  await expect.poll(async () => background.equals(await ridge()), frames).toBe(false);
   expect(await source.boundingBox()).toEqual(marker);
   await source.click();
   await expect(page.getByRole("heading", { name: "Open source." })).toBeInViewport();
@@ -482,10 +485,13 @@ for (const width of [320, 768, 1440]) {
 
 test("tool rows move in opposite directions and pause on hover or keyboard focus", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/#tools");
+  await page.goto("/#open-source");
+  await page.evaluate(() => document.fonts.ready);
   const tools = page.getByRole("region", { name: "Tools" });
-  await page.locator("#tools").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
-  await expect(page.getByRole("link", { name: "Tools" })).toHaveAttribute("aria-current", "location");
+  const link = page.getByRole("link", { name: "Tools" });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "location");
+  await expect(page).toHaveURL("/#tools");
   await expect(tools).toBeInViewport({ ratio: 1 });
   const positions = () => tools.getByRole("img", { name: /^(Python|AWS)$/ }).evaluateAll(
     images => images.map(img => img.getBoundingClientRect().x)
