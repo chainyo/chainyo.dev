@@ -5,7 +5,7 @@ Use one collection for blog posts. Use the file name as the permanent URL slug.
 Keep the existing article URL. Use native HTML for code sections and the contents list.
 Publish the static files in `dist` with Cloudflare Workers. Return HTTP 404 for missing pages.
 Start the Web Audio loop at 5% volume when the browser permits playback.
-If the browser blocks playback, start on the first permitted interaction. Respect a manual pause.
+If the browser blocks playback, wait for the play button. Pause the music when the visitor hides the page.
 Keep the controls available as the visitor scrolls. Leave the contact links clear.
 Show one speaker icon at rest. Show the volume control on hover, keyboard focus or touch.
 Use one WebGL canvas for the terrain and particles.

@@ -1,0 +1,47 @@
+import { expect, test } from "@playwright/test";
+
+for (const failed of [false, true]) {
+  test(`the homepage stays usable when the painting ${failed ? "fails" : "loads slowly"}`, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const painting = page.locator("#day");
+    const url = await painting.evaluate((img: HTMLImageElement) => img.src);
+    await page.goto("about:blank");
+    if (failed) await page.setViewportSize({ width: 390, height: 844 });
+    else await page.emulateMedia({ reducedMotion: "no-preference" });
+    const pending = Promise.withResolvers<void>();
+    await page.route(url, async route => {
+      await pending.promise;
+      if (failed) await route.abort();
+      else await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const preview = page.locator(".underpainting");
+    const compass = page.locator(".compass");
+    try {
+      await expect(compass).toBeVisible();
+      await expect(compass).toHaveCSS("opacity", "1");
+      if (!failed) {
+        const needle = compass.locator("g");
+        const angle = () => needle.evaluate(el => getComputedStyle(el).transform);
+        const initial = await angle();
+        await expect.poll(angle).not.toBe(initial);
+      }
+      await preview.evaluate((image: HTMLImageElement) => image.decode());
+      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+      await page.getByRole("link", { name: "Blog", exact: true }).click({ trial: true });
+      await page.screenshot({ path: info.outputPath("loading.jpg") });
+    } finally {
+      pending.resolve();
+    }
+    await expect(compass).toBeHidden();
+    if (failed) {
+      await expect(preview).toBeVisible();
+      await expect(painting).toBeHidden();
+    } else {
+      await painting.evaluate((image: HTMLImageElement) => image.decode());
+      await expect(painting).toBeVisible();
+      await expect(preview).toBeHidden();
+    }
+  });
+}
