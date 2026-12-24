@@ -1,0 +1,272 @@
+---
+import { Image } from "astro:assets";
+import brushstroke from "../assets/picaisso.png";
+import transfer from "../assets/tensorshare.png";
+import pilot from "../assets/tauri-pilot.jpeg";
+import wordcab from "../assets/wordcab.png";
+import network from "../assets/huggingface.png";
+import aqueduct from "../assets/experience/kubeply.png";
+import goggles from "../assets/pilot.png";
+import RepoHeading from "./RepoHeading.astro";
+import Tools from "./Tools.astro";
+
+const groups = [
+  {
+    name: "Hugging Face",
+    logo: "huggingface",
+    painting: network,
+    contributions: [
+      {
+        name: "Transformers",
+        repo: "huggingface/transformers",
+        stars: 170197,
+        description: "CamemBERT was the first model I added to the ONNX exporter. GPT-J, FlauBERT, ConvBERT and mT5 followed.",
+      },
+      {
+        name: "Optimum",
+        repo: "huggingface/optimum",
+        stars: 3554,
+        description: "Once I could export mT5, I added support for it in Optimum’s ONNX Runtime optimizer and wrote a test for it.",
+      },
+      {
+        name: "Open ASR Leaderboard",
+        repo: "huggingface/open_asr_leaderboard",
+        stars: 296,
+        description: "I added a CTranslate2 backend so the leaderboard could measure how well Whisper performs on that engine.",
+      },
+      {
+        name: "Safetensors",
+        repo: "safetensors/safetensors",
+        stars: 4095,
+        description: "Four integrations relied on NumPy without declaring it. I fixed the dependencies for PyTorch, TensorFlow, JAX and PaddlePaddle.",
+      },
+    ],
+  },
+  {
+    name: "Kubeply",
+    logo: "kubeply",
+    painting: aqueduct,
+    showPullRequests: false,
+    contributions: [
+      {
+        name: "infra-bench",
+        repo: "kubeply/infra-bench",
+        stars: 21,
+        description: "I built infra-bench from scratch to test AI agents on 71 Kubernetes tasks.",
+      },
+      {
+        name: "rudolint",
+        repo: "kubeply/rudolint",
+        stars: 1,
+        description: "I wrote this Dockerfile linter in Rust to catch mistakes in multi-stage builds and BuildKit cache mounts.",
+      },
+      {
+        name: "ai-infra-platform",
+        repo: "kubeply/ai-infra-platform",
+        stars: 0,
+        description: "I designed and built a Kubernetes platform with Terraform and Argo CD. Teams can opt into PostgreSQL, Valkey and backups with Velero.",
+      },
+    ],
+  },
+  {
+    name: "Wordcab",
+    logo: "wordcab",
+    painting: wordcab,
+    showPullRequests: false,
+    contributions: [
+      {
+        name: "Transcribe",
+        repo: "Wordcab/wordcab-transcribe",
+        stars: 219,
+        description: "I built Wordcab Transcribe from scratch. It streams live transcripts over WebSockets and processes multichannel recordings in parallel across multiple GPUs.",
+      },
+      {
+        name: "Python SDK",
+        repo: "Wordcab/wordcab-python",
+        stars: 9,
+        description: "I wrote Wordcab’s Python SDK so developers could stream live audio and import transcripts from Deepgram, AssemblyAI and Rev AI.",
+      },
+      {
+        name: "Rate That ASR",
+        repo: "Wordcab/rtasr",
+        stars: 6,
+        description: "I created Rate That ASR to compare speech recognition services on cost and accuracy. It checks both the words and who said them.",
+      },
+    ],
+  },
+  {
+    name: "Tauri Pilot",
+    logo: "tauri-pilot",
+    painting: goggles,
+    contributions: [
+      {
+        name: "MCP server",
+        repo: "mpiton/tauri-pilot",
+        stars: 91,
+        description: "I added an MCP server so coding agents can inspect Tauri windows and replay actions. I also fixed a bug where simulated clicks failed to open menus.",
+      },
+    ],
+  },
+];
+
+const projects = [
+  {
+    name: "PicAIsso",
+    cover: brushstroke,
+    repo: "chainyo/picaisso",
+    stars: 49,
+    description: "A Discord bot that ran Stable Diffusion on my workstation. You’d send a prompt in chat and get a picture back. I open-sourced the bot and the API.",
+  },
+  {
+    name: "TensorShare",
+    cover: transfer,
+    repo: "chainyo/tensorshare",
+    stars: 31,
+    description: "One service sends a PyTorch tensor. Another reads it as a NumPy array. I wrote TensorShare in Python to handle that exchange with Safetensors.",
+  },
+];
+---
+<section id="open-source" class="collection" aria-labelledby="contributions" tabindex="-1">
+  <h2 id="contributions">Open source<span>.</span></h2>
+  {groups.map(({name, logo, painting, contributions, showPullRequests = true}) =>
+    <div class="group" id={"open-source-" + logo} role="group" aria-label={name} tabindex="-1">
+      <div class:list={["banner", logo]}>
+        <Image class="backdrop" src={painting} width={1560} format="webp" quality={87} alt="" />
+        <div class="identity">
+          {logo === "tauri-pilot"
+            ? <Image class="mark" src={pilot} width={144} alt="" />
+            : <img class="mark" src={"/marks/" + logo + ".svg"} width="40" height="40" alt="" />}
+          {name}
+        </div>
+      </div>
+      <div class="grid">
+        {contributions.map(({name, repo, stars, description}) =>
+          <article>
+            <RepoHeading {name} {repo} {stars} />
+            <p>{description}</p>
+            {showPullRequests &&
+              <a class="pulls" target="_blank" rel="noopener noreferrer"
+                 href={`https://github.com/${repo}/pulls?q=is%3Apr+author%3Achainyo+is%3Amerged`}
+                 aria-label={`View merged pull requests by chainyo in ${name}`}>
+                <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true">
+                  <circle cx="4" cy="3" r="2"/><circle cx="4" cy="13" r="2"/><circle cx="12" cy="9" r="2"/>
+                  <path d="M4 5v6M4 5q0 4 6 4"/>
+                </svg>
+                My pull requests
+              </a>}
+          </article>
+        )}
+      </div>
+    </div>
+  )}
+</section>
+<div id="tools"><Tools /></div>
+<section id="personal" class="collection" aria-labelledby="projects" tabindex="-1">
+  <h2 id="projects">Personal projects<span>.</span></h2>
+  <div class="grid">
+    {projects.map(({name, repo, stars, description, cover}) =>
+      <article class="project">
+        <div class="cover">
+          <Image src={cover} width={840} format="webp" quality={90} alt="" />
+        </div>
+        <RepoHeading {name} {repo} {stars} />
+        <p>{description}</p>
+      </article>
+    )}
+  </div>
+</section>
+<style>
+  #tools { scroll-margin-top:50svh }
+  .group, .project {
+    border:1px solid #ffffff24;
+    background:#101011;
+  }
+  .group + .group { margin-top:1.25rem }
+  .group { scroll-margin-top:1.25rem }
+  .banner {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    position:relative;
+    isolation:isolate;
+    padding:0 clamp(18px,3cqw,38px);
+    height:clamp(144px,20cqw,265px);
+    font-size:clamp(22px,3.6cqw,46px);
+    letter-spacing:-.04em;
+    font-weight:500;
+    background:#0b0b0c;
+    border-bottom:1px solid #ffffff14;
+  }
+  .backdrop {
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    mask-image:linear-gradient(90deg,#0004,#000 65%);
+  }
+  .identity { display:flex; align-items:center; gap:.45em; text-shadow:0 2px 6px #000 }
+  .huggingface .backdrop { object-position:50% 12% }
+  .kubeply .backdrop { object-position:50% 37% }
+  .kubeply .mark { transform:scale(1.55) }
+  .mark { width:1.4em; height:auto }
+  .wordcab .mark { width:1.16em }
+  .tauri-pilot .mark { border-radius:50%; width:1.65em }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .group .grid { background:#ffffff21; gap:1px }
+  .group article { background:#101011 }
+  .group article:first-child:nth-last-child(odd) { grid-column:1/-1 }
+  #personal .grid { gap:clamp(16px,2.4cqw,32px) }
+  article {
+    --pad:clamp(18px,3cqw,38px);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    padding:var(--pad);
+  }
+  p {
+    color:#bdbbb7;
+    line-height:1.5;
+    font-size:clamp(16px,1.9cqw,22px);
+    margin-top:.7em;
+    max-width:68ch;
+  }
+  .pulls {
+    position:relative;
+    display:inline-flex;
+    width:fit-content;
+    align-items:center;
+    gap:.65em;
+    font:clamp(12px,1.5cqw,17px) Menlo,monospace;
+    letter-spacing:-.025em;
+    color:#e7bc95;
+    padding-top:1.5em;
+    margin-top:auto;
+  }
+  .pulls:hover { color:var(--ember) }
+  .cover {
+    aspect-ratio:1.83;
+    overflow:hidden;
+    margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--pad);
+    border-bottom:1px solid #ffffff21;
+  }
+  .cover img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 40% }
+  @media (prefers-reduced-motion:no-preference) {
+    .cover img { transition:transform .65s ease }
+    .project:is(:hover,:focus-within) img { transform:scale(1.05) }
+  }
+  @container (width < 660px) {
+    .grid { grid-template-columns:minmax(0,1fr) }
+    .backdrop { object-position:35% center; mask-image:linear-gradient(90deg,#0002,#000 90%) }
+  }
+  @container (width < 400px) {
+    .banner { justify-content:flex-end; padding-bottom:16px }
+    .banner .backdrop {
+      object-position:72% center;
+      mask-image:linear-gradient(0deg,#0001,#000 55%);
+    }
+    .wordcab .backdrop { mask-image:linear-gradient(0deg,#0001,#000 75%) }
+  }
+</style>

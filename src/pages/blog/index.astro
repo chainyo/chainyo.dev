@@ -1,0 +1,43 @@
+---
+import Journal from "../../blog/Journal.astro";
+import Frontispiece from "../../blog/Frontispiece.astro";
+import { posts, publicationDate } from "../../blog/posts";
+import { elsewhere, earlier } from "../../blog/elsewhere";
+import WritingEntry from "../../atlas/WritingEntry.astro";
+
+const [latest, ...archive] = await posts();
+---
+<Journal index title="Writing — Thomas Chaigneau" description="Essays and talks on software, machine learning and infrastructure." cover={latest?.data.cover}>
+  <h1>Writing<span>.</span></h1>
+  {latest && <a class="feature" href={"/blog/" + latest.id}>
+    <Frontispiece post={latest} featured />
+  </a>}
+  {archive.map(({ data, id }) =>
+    <a class="post" href={"/blog/" + id}>
+      <time datetime={data.date.toISOString()}>{publicationDate.format(data.date)}</time>
+      <h2>{data.title}</h2><p>{data.summary}</p>
+    </a>
+  )}
+  <section>
+    <h2>Elsewhere<span>.</span></h2>
+    {elsewhere.map(entry => <WritingEntry {...entry} />)}
+    <details>
+      <summary>View earlier writing</summary>
+      {earlier.map(entry => <WritingEntry {...entry} />)}
+    </details>
+  </section>
+</Journal>
+<style>
+  h1 { font:500 clamp(56px,6.6vw,102px)/1 var(--serif); margin:.6em 0 .45em; letter-spacing:-.05em }
+  span { color:var(--ember) }
+  .feature { display:block }
+  section { container-type:inline-size; margin-top:clamp(54px,6vw,92px) }
+  h2 { font:500 clamp(36px,4vw,58px)/1 var(--serif); letter-spacing:-.035em; margin-bottom:.72em }
+  .post { display:block; padding:32px 0; border-bottom:1px solid var(--rule) }
+  .post h2 { margin:.25em 0; font-size:clamp(28px,3vw,48px) }
+  time,.post p { color:var(--muted) }
+  section :global(a) { border-color:var(--rule) }
+  section :global(time),section :global(small) { color:var(--muted) }
+  details { border-top:1px solid var(--rule) }
+  summary { padding:1.4em 0; color:var(--gold) }
+</style>

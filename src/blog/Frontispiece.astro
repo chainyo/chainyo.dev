@@ -1,0 +1,29 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import { publicationDate, readingTime } from "./posts";
+import valley from "../assets/valley.png";
+
+interface Props {
+  post: CollectionEntry<"blog">;
+  featured?: boolean;
+}
+const { post, featured } = Astro.props;
+const { title, date, summary, cover } = post.data;
+const Heading = featured ? "h2" : "h1";
+---
+<div class:list={["painting", { featured }]}>
+  <Image src={cover ?? valley} alt="" format="webp" widths={[800, 1280, 1720]}
+    sizes="(max-width: 720px) 140vw, 100vw" quality={90} loading="eager" fetchpriority="high" />
+  <div class="caption">
+    <div class="byline">
+      <time datetime={date.toISOString().slice(0, 10)}>{publicationDate.format(date)}</time>
+      <i aria-hidden="true"></i>{readingTime(post)} min read
+    </div>
+    <Heading>{title}</Heading>
+    {featured && <>
+      <p>{summary}</p>
+      <span class="read">Read article <span aria-hidden="true">↗</span></span>
+    </>}
+  </div>
+</div>

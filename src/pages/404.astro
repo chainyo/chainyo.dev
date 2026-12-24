@@ -1,0 +1,15 @@
+---
+import Journal from "../blog/Journal.astro";
+import { Image } from "astro:assets";
+import atlas from "../assets/atlas.png";
+---
+<Journal title="Page not found — Thomas Chaigneau" description="This page could not be found." noindex>
+  <div class="painting">
+    <Image src={atlas} alt="" width={1440} format="webp" />
+    <div class="caption">
+      <span class="byline">404</span>
+      <h1>Page not found</h1>
+      <a class="read" href="/">← Back to the atlas</a>
+    </div>
+  </div>
+</Journal>

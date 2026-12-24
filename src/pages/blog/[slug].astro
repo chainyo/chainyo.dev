@@ -1,0 +1,85 @@
+---
+import { render, type CollectionEntry } from "astro:content";
+import Journal from "../../blog/Journal.astro";
+import Frontispiece from "../../blog/Frontispiece.astro";
+import { posts } from "../../blog/posts";
+import "../../blog/article.css";
+
+export async function getStaticPaths() {
+  return (await posts()).map(post => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props { post: CollectionEntry<"blog"> }
+const { post } = Astro.props;
+const { title, date, summary, cover } = post.data;
+const { Content, headings } = await render(post);
+const chapters = headings.filter(heading => heading.depth === 2);
+---
+<Journal title={title + " — Thomas Chaigneau"} description={summary} date={date} cover={cover}>
+  <article>
+    <Frontispiece post={post} />
+    <div class="reader">
+      <aside>
+        {chapters.length > 0 && <nav aria-label="On this page">
+          <details open>
+            <summary>Contents</summary>
+            <ol>
+              {chapters.map(({ slug, text }) => <li><a href={"#" + slug}>{text}</a></li>)}
+            </ol>
+          </details>
+        </nav>}
+        <div class="actions">
+          <button data-markdown={"# " + title + "\n\n" + post.body?.trim()} hidden>Copy Markdown</button>
+          <a href={"https://github.com/chainyo/chainyo.dev/blob/main/" + post.filePath} target="_blank" rel="noopener noreferrer">Source ↗</a>
+        </div>
+      </aside>
+      <div class="prose"><Content /></div>
+    </div>
+  </article>
+</Journal>
+<script>
+  function enableCopy(button: HTMLButtonElement, text: string) {
+    if (!navigator.clipboard) return;
+    button.hidden = false;
+    const label = button.textContent;
+    let timer: number;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Copy failed";
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { button.textContent = label; }, 2000);
+    });
+  }
+  const markdown = document.querySelector<HTMLButtonElement>("[data-markdown]")!;
+  enableCopy(markdown, markdown.dataset.markdown!);
+  for (const snippet of document.querySelectorAll(".snippet")) {
+    const button = document.createElement("button");
+    button.hidden = true;
+    button.textContent = "Copy code";
+    snippet.querySelector("pre")!.before(button);
+    enableCopy(button, snippet.querySelector("code")!.textContent ?? "");
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(".prose a[href^='http']")) {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("aside nav a")];
+  const contents = document.querySelector<HTMLDetailsElement>("aside details");
+  if (contents && matchMedia("(max-width: 850px)").matches) contents.open = false;
+  const sections = [...document.querySelectorAll<HTMLElement>(".prose h2")];
+  let active = -1;
+  function highlight() {
+    const next = sections.findLastIndex(section => section.getBoundingClientRect().top <= innerHeight * .28);
+    if (active === next) return;
+    links[active]?.removeAttribute("aria-current");
+    links[next]?.setAttribute("aria-current", "location");
+    active = next;
+  }
+  highlight();
+  window.addEventListener("scroll", highlight, { passive: true });
+  window.addEventListener("resize", highlight);
+</script>

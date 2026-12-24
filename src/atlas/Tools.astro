@@ -1,0 +1,96 @@
+---
+const rows = [
+  ["Python", "Docker", "uv", "Codex", "Grafana", "Rust", "Google Cloud", "Ruff", "ONNX", "PostgreSQL"],
+  ["AWS", "PyTorch", "Terraform", "Hugging Face", "ty", "Kubernetes", "FastAPI", "Argo CD", "Prometheus"],
+];
+---
+<section class="tools" aria-label="Tools" tabindex="0" aria-description="Focus to pause the moving logos.">
+  {rows.map(row =>
+    <div class="row">
+      {[false, true].map(copy =>
+        <div class="strip" aria-hidden={copy}>
+          {row.map(name =>
+            <img src={`/marks/tools/${name.toLowerCase().replace(" ", "")}.svg`}
+              alt={name} fetchpriority="low" width="40" height="40" />
+          )}
+        </div>
+      )}
+    </div>
+  )}
+  <span class="tooltip" aria-hidden="true" hidden></span>
+</section>
+<script>
+  const banner = document.querySelector<HTMLElement>(".tools")!;
+  const tooltip = banner.querySelector<HTMLElement>(".tooltip")!;
+  banner.addEventListener("pointerover", ({ target }) => {
+    if (!(target instanceof HTMLImageElement)) return;
+    const logo = target.getBoundingClientRect();
+    const bounds = banner.getBoundingClientRect();
+    tooltip.textContent = target.alt;
+    tooltip.hidden = false;
+    const inset = tooltip.offsetWidth / 2 + 6;
+    const center = logo.left + logo.width / 2 - bounds.left;
+    tooltip.style.left = `${Math.max(inset, Math.min(center, bounds.width - inset))}px`;
+    const above = logo.top < bounds.top + bounds.height / 2;
+    tooltip.style.top = `${(above ? logo.top - tooltip.offsetHeight - 6 : logo.bottom + 5) - bounds.top}px`;
+  });
+  banner.addEventListener("pointerout", () => { tooltip.hidden = true });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") tooltip.hidden = true;
+  });
+</script>
+<style>
+  .tools {
+    position:relative;
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    container-type:inline-size;
+    gap:clamp(20px,1.8vw,30px);
+    padding-block:clamp(23px,2.1vw,36px);
+    overflow-x:clip;
+    background:linear-gradient(90deg,transparent,#d6995310 35% 65%,transparent);
+    border-top:1px solid #ffffff24;
+  }
+  .tooltip {
+    position:absolute;
+    z-index:1;
+    transform:translateX(-50%);
+    pointer-events:none;
+    white-space:nowrap;
+    background:#17120e;
+    border:1px solid #ffbc8266;
+    padding:4px 9px;
+    color:var(--paper);
+    font:500 14px/1.1 var(--serif);
+    box-shadow:0 3px 12px #0006;
+  }
+  .row { display:flex }
+  .strip {
+    display:flex;
+    flex:0 0 100%;
+    min-width:max-content;
+    justify-content:space-around;
+    align-items:center;
+  }
+  img {
+    width:clamp(76px,10cqw,144px);
+    height:clamp(26px,3.6cqw,42px);
+    object-fit:contain;
+    filter:brightness(0) invert(90%) sepia(20%) saturate(460%) hue-rotate(335deg);
+  }
+  img:is([alt="uv"],[alt="ty"],[alt="AWS"]) { transform:scale(.88) }
+  img:hover { filter:brightness(0) invert(59%) sepia(79%) saturate(3100%) hue-rotate(345deg) }
+  @media (prefers-reduced-motion:no-preference) {
+    .row { mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent) }
+    .strip { animation:scroll-tools 38s linear infinite }
+    .row:first-child .strip { animation-direction:reverse }
+    .row + .row .strip { animation-duration:43s; animation-delay:-3s }
+    .tools:is(:hover,:focus-visible) .strip { animation-play-state:paused }
+  }
+  @keyframes scroll-tools { from { transform:translateX(-100%) } to { transform:translateX(0) } }
+  @media (prefers-reduced-motion:reduce) {
+    .strip[aria-hidden="true"] { display:none }
+    .strip { min-width:0 }
+    img { width:7%; height:min(6cqw,40px) }
+  }
+</style>
