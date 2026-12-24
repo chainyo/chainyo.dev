@@ -46,7 +46,7 @@ for (const [width, height] of [
     await expect(page.getByText("Material Difference", { exact: true }).last()).not.toBeInViewport();
     await expect(page.locator("canvas")).toBeVisible();
     const first = await picture("day");
-    await expect.poll(async () => first.equals(await picture("motion"))).toBe(false);
+    await expect.poll(async () => first.equals(await picture("motion")), { timeout: 20_000 }).toBe(false);
     expect(errors).toEqual([]);
     await scroll(page, 0.43);
     await expect(markers).toBeHidden();
@@ -169,6 +169,7 @@ test("the route works without WebGL", async ({ page }) => {
 });
 
 test("the cartographer and the cloud bank move independently of scroll", async ({ page }, info) => {
+  test.slow(!!process.env.CI, "The runner renders WebGL in software");
   await page.setViewportSize({ width: 1672, height: 941 });
   await page.clock.install();
   await page.goto("/");
