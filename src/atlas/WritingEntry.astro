@@ -1,0 +1,43 @@
+---
+interface Props {
+  title: string;
+  date: string;
+  publication: string;
+  url: string;
+  video?: boolean;
+}
+const {title, date, publication, url, video} = Astro.props;
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+---
+<a href={url} target="_blank" rel="noopener noreferrer">
+  <time datetime={date}>{dateFormat.format(new Date(date))}</time>
+  <h3>{title}</h3>
+  <small>
+    {publication}
+    {video &&
+      <svg role="img" aria-label="YouTube" width="20" height="14" viewBox="0 0 28 20">
+        <path fill="#ff0033" d="M27.4 3.2A3.5 3.5 0 0 0 25 .7C22.8.1 14 .1 14 .1S5.2.1 3 .7A3.5 3.5 0 0 0 .6 3.2C0 5.4 0 10 0 10s0 4.6.6 6.8A3.5 3.5 0 0 0 3 19.3c2.2.6 11 .6 11 .6s8.8 0 11-.6a3.5 3.5 0 0 0 2.4-2.5C28 14.6 28 10 28 10s0-4.6-.6-6.8Z"/>
+        <path fill="#fff" d="M11.2 5.8v8.4l7.3-4.2Z"/>
+      </svg>}
+  </small>
+  <span aria-hidden="true">↗</span>
+</a>
+<style>
+  small, time { font:clamp(12px,1.4cqw,17px)/1.4 Menlo,monospace; color:#b6aca0 }
+  a {
+    display:grid;
+    grid-template-columns:16% 1fr auto auto;
+    gap:2.4cqw;
+    align-items:center;
+    padding:clamp(18px,2.4cqw,30px) 0;
+    border-top:1px solid #ffffff24;
+  }
+  h3 { font:500 clamp(21px,2.8cqw,36px)/1.1 var(--serif); letter-spacing:-.015em; text-wrap:pretty }
+  span { display:grid; place-items:center; width:1.1em; font-size:1.2em; color:#e7bc95 }
+  small { display:flex; align-items:center; gap:.6em }
+  @container (width < 650px) {
+    a { grid-template-columns:auto 1fr auto; gap:.5em clamp(5px,3cqw,1em) }
+    h3 { grid-area:2/1/3/3 }
+    span { grid-area:1/3/3/4 }
+  }
+</style>

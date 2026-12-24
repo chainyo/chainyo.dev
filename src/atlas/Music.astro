@@ -1,0 +1,198 @@
+---
+import track from "../assets/dusty-lute.mp3?url";
+---
+<div id="music" role="group" aria-label="Background music" data-track={track} hidden>
+  <button type="button" aria-label="Play music" aria-description="Dusty Lute and Recorder">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3z" />
+      <path class="silent" d="m16.5 10 4 4m0-4-4 4" />
+      <path class="sound" d="M16 9a4.5 4.5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" />
+    </svg>
+  </button>
+  <input type="range" min="0" max="100" value="5" aria-label="Music volume" />
+  <span role="status"></span>
+</div>
+
+<script>
+  const player = document.querySelector<HTMLElement>("#music")!;
+  const button = player.querySelector("button")!;
+  const volume = player.querySelector("input")!;
+  const status = player.querySelector<HTMLElement>('[role="status"]')!;
+  const contact = document.querySelector<HTMLElement>("#epilogue .contact")!;
+  const archive = document.querySelector<HTMLElement>(".archive")!;
+  const context = new AudioContext();
+  const startup = new AbortController();
+  let gain: GainNode | undefined;
+  let hideTimer = 0;
+
+  function showVolume() {
+    clearTimeout(hideTimer);
+    player.classList.add("adjusting");
+    hideTimer = window.setTimeout(() => player.classList.remove("adjusting"), 3200);
+  }
+
+  function adjustVolume() {
+    const level = volume.valueAsNumber;
+    player.classList.toggle("muted", level === 0);
+    volume.style.setProperty("--level", level + "%");
+    volume.setAttribute("aria-valuetext", level + "%");
+    if (gain) gain.gain.setTargetAtTime(level / 100, gain.context.currentTime, .02);
+  }
+
+  function syncPlayback() {
+    const playing = context.state === "running" && !!gain;
+    player.classList.toggle("playing", playing);
+    button.ariaLabel = playing ? "Pause music" : "Play music";
+    if (context.state === "running" && !startup.signal.aborted) {
+      startup.abort();
+      void loadTrack();
+    }
+  }
+
+  async function loadTrack() {
+    if (button.ariaBusy === "true") return;
+    button.ariaBusy = "true";
+    status.textContent = "";
+    try {
+      const response = await fetch(player.dataset.track!);
+      if (!response.ok) throw new Error("Music unavailable");
+      const source = context.createBufferSource();
+      source.buffer = await context.decodeAudioData(await response.arrayBuffer());
+      source.loop = true;
+      gain = context.createGain();
+      gain.gain.value = volume.valueAsNumber / 100;
+      source.connect(gain).connect(context.destination);
+      source.start();
+    } catch {
+      gain = undefined;
+      status.textContent = "Music unavailable. Press play to retry.";
+    } finally {
+      button.ariaBusy = "false";
+      syncPlayback();
+    }
+  }
+
+  function unlock(event: Event) {
+    if (event.isTrusted && !button.contains(event.target as Node)) void context.resume();
+  }
+
+  function toggle() {
+    if (context.state !== "running") void context.resume();
+    else if (!gain) void loadTrack();
+    else void context.suspend();
+  }
+
+  function positionPlayer() {
+    const { top, bottom } = archive.getBoundingClientRect();
+    const overlap = Math.max(0, innerHeight - contact.getBoundingClientRect().top);
+    player.classList.toggle("reading", top < innerHeight && bottom > innerHeight - 80);
+    player.style.transform = `translateY(${-overlap}px)`;
+  }
+  button.addEventListener("click", toggle);
+  player.addEventListener("focusin", () => {
+    player.classList.toggle("keyboard", player.matches(":has(:focus-visible)"));
+  });
+  player.addEventListener("focusout", event => {
+    if (!player.contains(event.relatedTarget as Node)) player.classList.remove("keyboard");
+  });
+  player.addEventListener("pointerdown", event => {
+    player.classList.remove("keyboard");
+    if (event.pointerType !== "mouse") showVolume();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!player.contains(event.target as Node)) player.classList.remove("adjusting");
+  });
+  volume.addEventListener("input", adjustVolume);
+  volume.addEventListener("input", () => {
+    if (player.classList.contains("adjusting")) showVolume();
+  });
+  window.addEventListener("scroll", positionPlayer, { passive: true });
+  window.addEventListener("resize", positionPlayer);
+  document.addEventListener("click", unlock, { signal: startup.signal });
+  document.addEventListener("keydown", unlock, { signal: startup.signal });
+  context.addEventListener("statechange", syncPlayback);
+  positionPlayer();
+  adjustVolume();
+  syncPlayback();
+  player.hidden = false;
+</script>
+
+<style>
+  #music:not([hidden]) {
+    position:fixed;
+    z-index:3;
+    left:calc(var(--gutter) - 11px);
+    bottom:max(env(safe-area-inset-bottom),clamp(16px,3vh,36px));
+    display:flex;
+    align-items:center;
+    color:var(--paper);
+    filter:drop-shadow(0 1px 3px #000b);
+  }
+  button {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:44px;
+    height:44px;
+    padding:0;
+    background:none;
+    color:inherit;
+    border:none;
+    border-radius:50%;
+    cursor:pointer;
+  }
+  button:hover, .playing .sound { color:var(--ember) }
+  button[aria-busy="true"] { cursor:progress; opacity:.6 }
+  svg { width:22px; height:22px }
+  .sound, .playing:not(.muted) .silent { display:none }
+  .playing:not(.muted) .sound { display:block }
+  input {
+    display:none;
+    appearance:none;
+    margin:0;
+    width:74px;
+    height:44px;
+    cursor:pointer;
+    background:linear-gradient(to right,var(--ember) var(--level),#fff6 var(--level)) center / 100% 2px no-repeat;
+  }
+  #music:is(.adjusting,.keyboard,:has(:focus-visible)) input, input:active { display:block }
+  @media (hover:hover) {
+    #music:hover input { display:block }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    input { animation:reveal .16s ease-out }
+    @keyframes reveal { from { opacity:0 } }
+  }
+  input::-webkit-slider-thumb {
+    appearance:none;
+    width:9px;
+    height:9px;
+    background:var(--paper);
+    border-radius:50%;
+  }
+  input::-moz-range-thumb { width:9px; height:9px; border:none; background:var(--paper); border-radius:50% }
+  [role="status"]:not(:empty) {
+    position:absolute;
+    bottom:calc(100% + 10px);
+    width:210px;
+    padding:10px;
+    background:#100e0c;
+    font:16px var(--serif);
+  }
+  @media (max-width:750px) {
+    #music.reading {
+      left:0;
+      width:40px;
+      flex-direction:column-reverse;
+    }
+    .reading input {
+      writing-mode:vertical-lr;
+      direction:rtl;
+      width:38px;
+      height:clamp(54px,10svh,78px);
+      background:linear-gradient(to top,var(--ember) var(--level),#fff6 var(--level)) center / 2px 100% no-repeat;
+    }
+    .reading [role="status"] { left:12px }
+  }
+</style>

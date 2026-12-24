@@ -1,0 +1,16 @@
+<svg
+  aria-label="Kubeply"
+  height="512"
+  role="img"
+  viewBox="0 0 512 512"
+  width="512"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <rect fill="#99F6E4" height="48" rx="16" width="80" x="172" y="160" />
+  <rect fill="#14B8A6" height="48" rx="16" width="126" x="126" y="232" />
+  <rect fill="#0F766E" height="48" rx="16" width="172" x="80" y="304" />
+  <path
+    d="M280 160H322V245L385 160H429L352 253L433 352H388L322 263V352H280Z"
+    fill="#F5F7FA"
+  />
+</svg>

@@ -1,10 +1,9 @@
 ---
 title: "The 2026 Focus for Developers: Crafting Skills"
 date: "2026-01-22"
+cover: "../../assets/printing-house.png"
 summary: "Why I think skills, not prompts, define 2026 developer workflows, with a timeline and a practical example."
 ---
-
-# The 2026 Focus for Developers: Crafting Skills
 
 A year ago I typed random prompts with a loose guide. Sometimes it worked, often it did not.
 

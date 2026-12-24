@@ -1,0 +1,198 @@
+---
+import { Image } from "astro:assets";
+import painting from "../assets/towers.png";
+import { github, linkedin, x } from "./profiles";
+
+const email = "thomas@chainyo.dev";
+const birds = [
+  [0, 0, 1], [-38, -14, .8], [-65, 9, .7], [-85, -22, .58], [-102, 14, .85],
+];
+const flags = [
+  { x: 361, y: 298, backdrop: "#20302f" },
+  { x: 1002, y: 199, backdrop: "#304547" },
+  { x: 1640, y: 325, backdrop: "#203231" },
+];
+const reflections = [
+  [667, 595], [622, 611], [648, 625], [691, 640], [706, 650],
+  [685, 667], [660, 686], [705, 704], [748, 718], [793, 742],
+];
+---
+<footer id="epilogue">
+  <div class="landscape" aria-hidden="true">
+    <Image src={painting} alt="" widths={[768, 1280, 1921]}
+      sizes="(max-width: 700px) 118vw, 100vw" format="webp" quality={90} loading="lazy" />
+    <svg viewBox="0 0 1921 819">
+      <defs>
+        <radialGradient id="sunlight">
+          <stop stop-color="#ffbf52" stop-opacity=".65" />
+          <stop offset="1" stop-color="#ffb237" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="silk">
+          <stop stop-color="#aa260f" />
+          <stop offset=".18" stop-color="#fa5b21" />
+          <stop offset=".37" stop-color="#be260e" />
+          <stop offset=".6" stop-color="#f45925" />
+          <stop offset="1" stop-color="#b83718" />
+        </linearGradient>
+      </defs>
+      <ellipse class="sun" cx="230" cy="135" rx="520" ry="118"
+        transform="rotate(15 230 135)" fill="url(#sunlight)" />
+      <g class="mist">
+        <path d="M-120 218 Q60 250 181 284 T387 274 Q275 309 136 295Z
+                 M1190 295 Q1450 314 1690 241 T2060 175 Q1880 224 1670 268 T1190 295"/>
+      </g>
+      <g class="mist near">
+        <path d="M250 640 Q560 534 697 543 T932 555 Q780 574 687 569 T250 640
+                 M864 502 Q1030 467 1153 524 T1650 589 Q1460 645 1220 572 T864 502"/>
+      </g>
+      {flags.map(({ x, y, backdrop }, i) =>
+        <g class="flag" transform={`translate(${x} ${y})`}>
+          <path d="M1 4 Q14 5 24 6 T56 9" stroke={backdrop} stroke-width="8" fill="none" />
+          <path class="silk" fill="url(#silk)" d="M0 0 C12 0 16 6 28 5 S43 10 57 8 C44 13 39 6 28 7 S10 7 0 9Z"
+            style={`animation-delay:-${i * .53}s;animation-duration:${2.1 + i * .17}s`} />
+        </g>
+      )}
+      <g class="river">
+        {reflections.map(([x, y], i) =>
+          <path transform={`translate(${x} ${y})`} d="M-7 0H4 M0 3H8 M-4 5H1"
+            style={`animation-delay:-${i * .76}s;animation-duration:${1.7 + i % 4 * .42}s`} />
+        )}
+      </g>
+      <g class="flock">
+        {birds.map(([x, y, scale], i) =>
+          <g transform={`translate(${x} ${y}) scale(${scale})`}>
+            <path d="M-12 -5 Q-4 -5 0 -1 Q4 -6 12 -5 Q5 -4 0 2 Q-5 -3 -12 -5"
+              style={`animation-delay:-${i * .27}s`} />
+          </g>
+        )}
+      </g>
+      {Array.from({ length: 36 }, (_, i) =>
+        <circle class="mote" cx={i * 317 % 1921} cy={390 + i * 139 % 340} r={1 + i % 4 * .45}
+          style={`animation-duration:${6 + i % 7}s;animation-delay:-${i * 1.37}s`} />
+      )}
+    </svg>
+  </div>
+  <div class="contact">
+    <a class="email" href={`mailto:${email}`}>
+      {email}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M3 21 21 3M5 3h16v16"/>
+      </svg>
+    </a>
+    <nav aria-label="Social profiles">
+      {[github, x, linkedin].map(({ name, href, Icon }) =>
+        <a {href} target="_blank" rel="noopener noreferrer" aria-label={name}>
+          <Icon aria-hidden="true" />
+        </a>
+      )}
+    </nav>
+  </div>
+</footer>
+
+<script>
+  const landscape = document.querySelector<HTMLElement>("#epilogue .landscape")!;
+  new IntersectionObserver(([entry]) => {
+    landscape.classList.toggle("visible", entry.isIntersecting);
+  }).observe(landscape);
+</script>
+
+<style>
+  footer { overflow:clip }
+  .landscape {
+    position:relative;
+    isolation:isolate;
+    pointer-events:none;
+    mask-image:linear-gradient(transparent,black 14%,black 61%,transparent 99%);
+  }
+  .landscape img { width:100%; height:auto; display:block }
+  .landscape svg { position:absolute; inset:0; width:100%; height:100% }
+  .sun { mix-blend-mode:screen; opacity:.5 }
+  .mist { fill:#e7edf0; filter:blur(9px); opacity:.24 }
+  .mist.near { opacity:.15; filter:blur(14px) }
+  .flag, .river { display:none }
+  .river { stroke:#fff5be; stroke-width:1.6; stroke-linecap:round; mix-blend-mode:screen }
+  .flock { fill:#271f18; transform:translate(430px,164px) }
+  .mote { fill:#ffda8a; opacity:0 }
+  @media (prefers-reduced-motion:no-preference) {
+    .sun { animation:glow 8s ease-in-out infinite alternate }
+    .mist { animation:drift 18s ease-in-out infinite alternate }
+    .mist.near { animation-duration:12s; animation-direction:alternate-reverse }
+    .flag, .river { display:inline }
+    .silk { animation:flutter linear infinite }
+    .river path { animation:glimmer ease-in-out infinite }
+    .flock { animation:soar 48s linear -12s infinite }
+    .flock path { animation:wing 2.4s ease-in-out infinite }
+    .mote { animation:rise linear infinite }
+    .landscape:not(.visible) svg * { animation-play-state:paused }
+  }
+  @keyframes glow { from { opacity:.1 } to { opacity:.82 } }
+  @keyframes flutter {
+    0%,100% { d:path("M0 0 C12 0 16 6 28 5 S43 10 57 8 C44 13 39 6 28 7 S10 7 0 9Z") }
+    25% { d:path("M0 0 C12 3 19 1 28 6 S47 4 58 9 C46 7 38 14 28 9 S10 11 0 9Z") }
+    50% { d:path("M0 0 C8 3 20 -3 29 2 S45 14 56 10 C45 17 36 8 29 5 S10 11 0 9Z") }
+    75% { d:path("M0 0 C10 -2 17 4 28 2 S45 4 59 12 C45 8 40 4 28 5 S11 8 0 9Z") }
+  }
+  @keyframes glimmer {
+    0%,55%,100% { opacity:0 }
+    20% { opacity:.94 }
+    34% { opacity:.22 }
+    42% { opacity:.7 }
+  }
+  @keyframes drift {
+    from { transform:translate(-130px,8px); opacity:.08 }
+    to { transform:translate(146px,-14px); opacity:.34 }
+  }
+  @keyframes soar {
+    0% { transform:translate(-20px,198px) }
+    30% { transform:translate(612px,116px) }
+    60% { transform:translate(1230px,170px) }
+    100% { transform:translate(2050px,86px) }
+  }
+  @keyframes wing {
+    0%,32%,64%,100% { transform:scaleY(1) }
+    16%,48% { transform:scaleY(-.65) }
+  }
+  @keyframes rise {
+    25%,65% { opacity:.8 }
+    50% { transform:translate(36px,-68px); opacity:.35 }
+    to { transform:translate(58px,-146px); opacity:0 }
+  }
+
+  .contact {
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1em;
+    border-top:1px solid #e4c59d42;
+    margin:-5vw var(--gutter) 0;
+    padding:clamp(24px,3vw,64px) 0;
+  }
+  a {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+  }
+  .email {
+    font:500 clamp(26px,3.8vw,72px)/1.1 var(--serif);
+    letter-spacing:-.03em;
+    gap:.32em;
+  }
+  .email svg { width:.68em; color:var(--ember) }
+  nav {
+    display:flex;
+    align-items:center;
+    gap:clamp(8px,1.25vw,24px);
+    font-size:clamp(22px,1.9vw,30px);
+    color:#e4d7c6;
+  }
+  nav a { min-width:44px }
+  nav svg { width:1em; height:1em; fill:currentColor }
+  @media (max-width:700px) {
+    .landscape { width:118%; left:-9% }
+    .contact { flex-direction:column; gap:.6em; margin-top:-1vw }
+    .email { font-size:clamp(23px,9vw,40px) }
+    nav { gap:3vw }
+  }
+</style>

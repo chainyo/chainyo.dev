@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://chainyo.dev/sitemap-index.xml

@@ -1,0 +1,171 @@
+@import "@fontsource-variable/eb-garamond";
+
+:root {
+  color-scheme: dark;
+  --paper: #fcf7ed;
+  --ember: #ff721a;
+  --serif: "EB Garamond Variable", Garamond, Georgia, serif;
+  --gutter: clamp(24px, 2.85vw, 72px);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background: #060607;
+  color: var(--paper);
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+body, h1, h2, h3, p, ol { margin: 0 }
+body::-webkit-scrollbar { display: none }
+a { color:inherit; text-decoration:none; transition:color .2s }
+a:hover, h2 span { color:var(--ember) }
+:focus-visible { outline:2px solid var(--ember); outline-offset:5px }
+#painting { height:325svh; --progress:0; --lift:0 }
+.stage {
+  position:sticky; top:0; height:100dvh;
+  overflow:clip; isolation:isolate;
+}
+.world, .world > :is(img,canvas,.shade,#landmarks) {
+  position:absolute; inset:0; width:100%; height:100%;
+}
+.world { z-index:-1 }
+#night { opacity:var(--progress) }
+.shade {
+  background:linear-gradient(180deg,#0007,transparent 16%,transparent 80%,#0004),
+    linear-gradient(90deg, #0004, #0003 26%, transparent 42%);
+}
+.stage::after {
+  content:""; position:absolute; inset:86% 0 0; pointer-events:none;
+  background:linear-gradient(transparent,#060607); opacity:var(--progress);
+}
+header, header nav { display:flex; align-items:center }
+header {
+  justify-content:space-between;
+  margin:0 var(--gutter); padding-top:clamp(18px,2.7vh,46px);
+  font-size:clamp(15px,1.25vw,28px);
+  letter-spacing:-.025em;
+  text-shadow:0 1px 5px #0005;
+}
+header nav {
+  gap:clamp(18px,1.9vw,44px);
+  transform:translateX(calc((50% - 50vw + var(--gutter)) * var(--lift)));
+}
+header nav a { display:grid; place-items:center; min-width:24px; min-height:32px }
+header nav svg {
+  width:clamp(17px,1.16em,30px);
+  height:auto;
+  fill:currentColor;
+  filter:drop-shadow(0 1px 3px #0005);
+}
+.brand { font-size:clamp(19px,1.6vw,36px); font-weight:600; letter-spacing:-.045em }
+.brand::after {
+  content:"";
+  display:inline-block;
+  width:max(4px,.22em);
+  aspect-ratio:1;
+  margin-left:.08em;
+  border-radius:50%;
+  background:var(--ember);
+}
+.intro {
+  position:absolute;
+  left:var(--gutter);
+  top:calc(41% - 27% * var(--lift));
+  pointer-events:none;
+  text-shadow:0 1px 9px #0004;
+}
+h1 {
+  font:500 min(calc((2.25 + .55 * var(--lift)) * 1vw),6vh)/1.08 var(--serif);
+  letter-spacing:-.02em;
+  margin-left:-.04em;
+}
+#landmarks { pointer-events:none; font:clamp(13px,1.07vw,24px) Menlo,monospace }
+.pin {
+  --length:min(5.1vh,4vw);
+  position:absolute; width:36px; height:36px; border-radius:50%;
+  transform:translate(-50%,-50%); pointer-events:auto;
+  filter:drop-shadow(0 1px 3px #0009);
+}
+.pin::after, .pin::before { content:""; position:absolute; background:currentColor; left:50%; top:50% }
+.pin::after { width:.54em; height:.54em; border-radius:50%; transform:translate(-50%,-50%) }
+.pin::before { height:var(--length); width:1px; transform-origin:top; transform:rotate(139deg) }
+.pin span {
+  position:absolute; white-space:nowrap;
+  text-shadow:0 1px 3px #000, 0 0 6px #000;
+  right:calc(50% + var(--length)*.66 + .4em); bottom:calc(50% + var(--length)*.6);
+}
+.pin:is(:hover,:focus-visible)::after { box-shadow:0 0 0 6px #ff721a4d,0 0 16px #f60 }
+.pin[href="#kubeply"]::before { transform:rotate(-90deg) }
+.pin[href="#kubeply"] span {
+  right:auto; left:calc(50% + var(--length) + .4em);
+  bottom:50%; transform:translateY(50%);
+}
+.pin[href="#mistral"] { --length:min(7.5vh,5vw) }
+.pin[href="#chaptr"]::before { transform:rotate(-24deg) }
+.pin[href="#chaptr"] span {
+  right:auto; bottom:auto;
+  left:calc(50% + var(--length)*.41); top:calc(50% + var(--length)*.91 + .2em);
+}
+.pin[href="#material-difference"]::before { transform:rotate(202deg) }
+.pin[href="#material-difference"] span {
+  color:#110900; background:var(--ember); text-shadow:none;
+  padding:.25em .48em; right:auto; left:50%; bottom:calc(50% + var(--length)*.8);
+  transform:translateX(-22%);
+}
+.pin[href="#material-difference"]:hover span { background:var(--paper) }
+.source::before { display:none }
+.source::after { border-radius:0; background:transparent; border:2px solid var(--ember); transform:translate(-50%,-50%) rotate(45deg) }
+.source span { left:calc(50% + 1.1em); right:auto; bottom:50%; transform:translateY(50%) }
+
+@media (max-width:1120px) {
+  .pin[href="#material-difference"] span { transform:translateX(-55%) }
+}
+@media (max-aspect-ratio: 4/3) {
+  .shade { background:linear-gradient(90deg,#090604ad,transparent 58%),linear-gradient(0deg,#0008,transparent 22%) }
+}
+@media (max-aspect-ratio: 1/1) {
+  :root { --gutter:5vw }
+  .world {
+    inset:auto auto 0 -43%; width:150%; height:72%;
+    mask-image:linear-gradient(transparent,black 21%,black 90%,transparent);
+  }
+  .shade { background:linear-gradient(#0007,transparent 36%) }
+  .intro { top:12% }
+  h1 { font-size:min(7.4vw,4.8vh) }
+  #landmarks { font-size:clamp(11px,2.55vw,16px) }
+  .pin { --length:min(3vh,7vw) }
+  .pin[href="#mistral"] { --length:4.5vh }
+  .pin[href="#arkea"] span { right:auto; left:50%; bottom:auto; top:calc(50% + var(--length)) }
+  .pin[href="#arkea"]::before { transform:rotate(-30deg) }
+}
+@media (max-width:750px) {
+  header nav { gap:clamp(8px,2.5vw,18px); font-size:clamp(12px,3.5vw,16px) }
+  .brand { font-size:clamp(14px,4.5vw,20px) }
+}
+@media (max-width:680px) {
+  header nav { transform:none }
+}
+@media (max-aspect-ratio:1/1) and (max-height:500px) {
+  .pin[href="#arkea"]::before { transform:rotate(-90deg) }
+  .pin[href="#arkea"] span { left:calc(50% + var(--length) + .4em); top:50%; transform:translateY(-50%) }
+}
+@media (max-aspect-ratio: 2/3) {
+  .world {
+    transform-origin:94% 50%;
+    transform:scaleX(calc(1.33 - .33 * var(--lift)));
+  }
+}
+@media (max-height:580px) and (orientation:landscape) {
+  header { padding-top:10px }
+  .intro { top:26% }
+  #landmarks { font-size:10px }
+  .pin { --length:3vh }
+}
+@media (max-aspect-ratio:1/1), (max-height:580px), (max-width:680px) {
+  .pin[href="#material-difference"] span {
+    bottom:auto; top:calc(50% + var(--length)*.6); left:auto;
+    right:calc(50% + var(--length)*.8); transform:translateY(-50%);
+  }
+  .pin[href="#material-difference"]::before { transform:rotate(53deg) }
+}
+@media (prefers-reduced-motion:reduce) {
+  :root { scroll-behavior:auto }
+  #painting { height:200svh }
+}

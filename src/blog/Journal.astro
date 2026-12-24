@@ -1,0 +1,71 @@
+---
+import Head from "../Head.astro";
+import "@fontsource-variable/eb-garamond";
+import "./journal.css";
+import { github, linkedin, x } from "../atlas/profiles";
+
+interface Props {
+  title: string;
+  description: string;
+  date?: Date;
+  cover?: ImageMetadata;
+  noindex?: boolean;
+  index?: boolean;
+}
+const { index, ...metadata } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head {...metadata} />
+    <script is:inline>
+      try {
+        if (localStorage.getItem("blog-mode-override") === "light") {
+          document.documentElement.dataset.mode = "light";
+        }
+      } catch {}
+    </script>
+  </head>
+  <body id="top">
+    <header class="masthead">
+      <a class="brand" href="/">Thomas Chaigneau<span></span></a>
+      <nav aria-label="Main">
+        <a href={index ? "/" : "/blog"}>← {index ? "Home" : "All writing"}</a>
+        <a href="/rss.xml" aria-label="RSS feed" title="RSS feed">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+            <circle cx="5" cy="19" r="1.2" fill="currentColor"/><path d="M3 11a10 10 0 0 1 10 10M3 4a17 17 0 0 1 17 17"/>
+          </svg>
+        </a>
+        <button id="theme" hidden aria-label="Switch to light mode">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <g class="sun"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+            <path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>
+          </svg>
+        </button>
+      </nav>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <a href="#top">Back to top ↑</a>
+      <nav aria-label="Social profiles">
+        {[github, linkedin, x].map(({ name, href, Icon }) =>
+          <a {href} aria-label={name} target="_blank" rel="noopener noreferrer"><Icon aria-hidden="true" /></a>
+        )}
+      </nav>
+    </footer>
+    <script>
+      const theme = document.querySelector<HTMLButtonElement>("#theme")!;
+      const root = document.documentElement;
+      function updateLabel() {
+        theme.ariaLabel = root.dataset.mode === "light" ? "Switch to dark mode" : "Switch to light mode";
+      }
+      theme.hidden = false;
+      updateLabel();
+      theme.addEventListener("click", () => {
+        root.dataset.mode = root.dataset.mode === "light" ? "dark" : "light";
+        updateLabel();
+        try { localStorage.setItem("blog-mode-override", root.dataset.mode); } catch {}
+      });
+    </script>
+  </body>
+</html>

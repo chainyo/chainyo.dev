@@ -1,0 +1,152 @@
+---
+import { getImage, Image } from "astro:assets";
+import Head from "../Head.astro";
+import { github, linkedin } from "../atlas/profiles";
+import painting from "../assets/valley.png";
+import atlas from "../assets/atlas.png";
+import "../atlas/style.css";
+import "../atlas/record.css";
+import { experience } from "../atlas/experience";
+import SelectedWork from "../atlas/SelectedWork.astro";
+import Writing from "../atlas/Writing.astro";
+import Epilogue from "../atlas/Epilogue.astro";
+import Music from "../atlas/Music.astro";
+
+const [day, night] = await Promise.all([painting, atlas].map(src =>
+  getImage({ src, format: "webp", quality: 92 })
+));
+
+const route = [
+  ["arkea", 568, 699],
+  ["wordcab", 873, 500],
+  ["owkin", 1112, 389],
+  ["chaptr", 1190, 370],
+  ["mistral", 1265, 340],
+  ["kubeply", 1309, 289],
+  ["material-difference", 1445, 149],
+] as const;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title="Thomas Chaigneau — Founding Engineer at Material Difference"
+      description="I’m Thomas Chaigneau, a founding engineer at Material Difference. I build data pipelines and machine learning infrastructure for mineral exploration." />
+  </head>
+  <body>
+    <Music />
+    <main>
+      <div id="painting">
+        <div class="stage">
+          <div class="world">
+            <img id="day" src={day.src} alt="" width="1672" height="941" fetchpriority="high" />
+            <img id="night" src={night.src} alt="" width="1672" height="941" />
+            <canvas hidden aria-hidden="true"></canvas>
+            <div class="shade"></div>
+            <div id="landmarks" hidden role="group" aria-label="Career landmarks">
+              {route.map(([id, x, y]) =>
+                <a class="pin" href={"#" + id} data-x={x} data-y={y}>
+                  <span>{id === "arkea" ? "Arkéa" : experience.find(item => item.id === id)?.name}</span>
+                </a>
+              )}
+              <a class="pin source" href="#open-source" data-x="821" data-y="761"><span>Open source</span></a>
+            </div>
+          </div>
+          <header>
+            <a class="brand" href="#painting">Thomas Chaigneau</a>
+            <nav aria-label="Main">
+              <a href="#personal">Projects</a>
+              <a href="/blog" target="_blank" rel="noopener noreferrer">Blog</a>
+              {[github, linkedin].map(({ name, href, Icon }) =>
+                <a {href} aria-label={name} target="_blank" rel="noopener noreferrer">
+                  <Icon aria-hidden="true" />
+                </a>
+              )}
+            </nav>
+          </header>
+          <div class="intro">
+            <h1>I’m always curious about<br />how to make things work better</h1>
+          </div>
+        </div>
+      </div>
+      <div class="archive">
+        <nav class="index" aria-label="Section index">
+          <div class="career-index">
+            <a class="chapter" href="#career" id="career-link">
+              <b aria-hidden="true">I</b><span>Experience</span>
+            </a>
+            <div class="employers" role="group" aria-labelledby="career-link">
+              {experience.map(({id,name}) =>
+                <a href={"#" + id}>
+                  <span>{id === "arkea" ? "Arkéa" : name}</span>
+                  <i aria-hidden="true"></i>
+                </a>
+              )}
+            </div>
+          </div>
+          <a class="chapter" href="#open-source">
+            <b aria-hidden="true">II</b><span>Open source</span>
+            <i aria-hidden="true"></i>
+          </a>
+          <a class="chapter" href="#tools">
+            <b aria-hidden="true">III</b><span>Tools</span>
+            <i aria-hidden="true"></i>
+          </a>
+          <a class="chapter" href="#personal">
+            <b aria-hidden="true">IV</b><span>Personal projects</span>
+            <i aria-hidden="true"></i>
+          </a>
+          <a class="chapter" href="#writing">
+            <b aria-hidden="true">V</b><span>Writing &amp; talks</span>
+            <i aria-hidden="true"></i>
+          </a>
+          <svg aria-hidden="true">
+            <defs>
+              <marker id="connector-tip" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5">
+                <rect x=".5" y=".5" width="6" height="6" fill="#100e0c" stroke="#ffbc82" />
+              </marker>
+            </defs>
+            <path marker-start="url(#connector-tip)" marker-end="url(#connector-tip)" />
+          </svg>
+        </nav>
+        <div class="entries">
+          <section aria-labelledby="career">
+            <h2 id="career">Experience<span>.</span></h2>
+            <ol>
+              {experience.map(({id, name, date, role, detail, logo, scene, alt}) =>
+                <li id={id}>
+                  <Image class="scene" src={scene} alt={alt} widths={[640, 1024, 1536]}
+                    sizes="(max-width: 750px) calc(100vw - 40px), min(70vw, 1450px)"
+                    format="webp" quality={87} loading="lazy" />
+                  <details name="experience">
+                    <summary><h3>{name}</h3></summary>
+                    <div class="role">
+                      <div class="position">
+                        <img src={`/marks/${id}.${logo}`} width="44" height="44" alt="" />
+                        <div>
+                          <strong>{role}</strong>
+                          <small>{date}</small>
+                        </div>
+                      </div>
+                      <p>{detail}</p>
+                      {id === "kubeply" &&
+                        <a class="role-work" href="#open-source-kubeply">
+                          What I built at Kubeply <span aria-hidden="true">↓</span>
+                        </a>}
+                    </div>
+                  </details>
+                </li>
+              )}
+            </ol>
+          </section>
+          <SelectedWork />
+          <Writing />
+        </div>
+      </div>
+    </main>
+    <Epilogue />
+    <script>
+      import "../atlas/scroll";
+      import "../atlas/sections";
+    </script>
+  </body>
+</html>
