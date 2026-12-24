@@ -1,5 +1,6 @@
 ---
 import { getImage } from "astro:assets";
+import favicon from "./assets/favicon.svg";
 import valley from "./assets/valley.png";
 
 interface Props {
@@ -21,7 +22,9 @@ const image = await getImage({ src: cover, width: 1200, height: 630, format: "jp
 <title>{title}</title>
 <meta name="description" content={description} />
 {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
-<link rel="icon" href="/favicon.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+<link rel="icon" type="image/svg+xml" sizes="any" href={favicon.src} />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <link rel="alternate" type="application/rss+xml" title="Thomas Chaigneau" href="/rss.xml" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />

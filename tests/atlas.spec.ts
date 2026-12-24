@@ -383,14 +383,18 @@ test("each role has its own painting", async ({ page }) => {
 
 test("web links open in new tabs and keep the homepage open", async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await context.route("https://**", (route) => route.fulfill({ contentType: "text/html", body: "" }));
   await page.goto("/");
   const homepage = page.url();
+  const origin = new URL(homepage).origin;
+  await context.route(url => url.origin !== origin, route =>
+    route.fulfill({ contentType: "text/html", body: "<title>External destination</title>" }),
+  );
   await page.getByText("View earlier writing").click();
   for (const link of await page.locator('a[href]:not([href^="#"], [href^="mailto:"])').all()) {
     const url = await link.evaluate((a: HTMLAnchorElement) => a.href);
     const [tab] = await Promise.all([page.waitForEvent("popup"), link.click()]);
     await expect(tab).toHaveURL(url);
+    if (new URL(url).origin !== origin) await expect(tab).toHaveTitle("External destination");
     expect(await tab.evaluate(() => window.opener === null)).toBe(true);
     await tab.close();
     await expect(page).toHaveURL(homepage);
