@@ -27,12 +27,11 @@ test("links and keyboard navigation never unlock blocked music", async ({ page }
   await page.goto("/");
   const play = page.getByRole("button", { name: "Play music" });
   const navigation = page.getByRole("navigation", { name: "Main" });
-  const [blog] = await Promise.all([
-    page.waitForEvent("popup"),
-    navigation.getByRole("link", { name: "Blog" }).click(),
-  ]);
-  await expect(blog).toHaveURL("/blog");
-  await blog.close();
+  await navigation.getByRole("link", { name: "Blog" }).click();
+  await expect(page).toHaveURL("/blog");
+  expect(page.context().pages()).toHaveLength(1);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
   await navigation.getByRole("link", { name: "Projects" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Personal projects." })).toBeInViewport();
   await expect(play).toBeVisible();

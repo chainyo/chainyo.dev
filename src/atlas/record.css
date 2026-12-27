@@ -67,7 +67,10 @@
 .index .career-index:has([aria-current]) .chapter,
 .index a:is(:hover,:focus-visible,[aria-current]) { color:var(--paper) }
 .career-index:has([aria-current]) b,
-.chapter:is(:hover,:focus-visible,[aria-current]) b { color:var(--ember) }
+.chapter:is(:focus-visible,[aria-current]) b { color:var(--ember) }
+@media (hover:hover) {
+  .chapter:hover b { color:var(--ember) }
+}
 .index i {
   display:block;
   width:var(--dot); height:var(--dot);
@@ -207,6 +210,22 @@
   .index { padding-bottom:72px }
   .index a, .index .chapter { min-height:min(32px,calc((100svh - 85px) / 12)) }
 }
+@media (max-width:750px), (pointer:coarse) and (max-height:540px) {
+  .index svg, .index .chapter i { display:none }
+  .chapter b { position:relative }
+  .career-index:has([aria-current]) b::before,
+  .chapter[aria-current] b::before {
+    content:"";
+    position:absolute;
+    top:50%;
+    right:100%;
+    transform:translateY(-50%);
+    width:5px;
+    height:8px;
+    background:var(--ember);
+    clip-path:polygon(0 0,100% 50%,0 100%);
+  }
+}
 @media (max-width:750px) {
   .archive { --column:40px; --inset:5vw; padding:0 }
   .index { padding:0 0 132px; align-items:center }
@@ -220,8 +239,6 @@
     justify-content:center;
     position:relative;
   }
-  .index > .chapter b { margin-right:8px }
-  .chapter i { position:absolute; right:8px; width:4px; height:4px; border:none }
   .index span {
     position:absolute;
     clip-path:inset(100%);
