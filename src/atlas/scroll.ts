@@ -70,8 +70,10 @@ function draw(now: number) {
   const scroll = scrollY / distance;
   const p = motion.matches ? Number(scroll >= 0.5) : clamp(scroll / 0.91);
   const active = ready && !motion.matches;
-  if (active) frame = requestAnimationFrame(draw);
-  if (!dirty && now - lastDraw < 1000 / 30 - 1) return;
+  if (!dirty && now - lastDraw < 1000 / 30 - 1) {
+    if (active && !busy) frame = requestAnimationFrame(draw);
+    return;
+  }
   if (dirty) {
     dirty = false;
     painting.style.setProperty("--progress", String(p));
@@ -111,9 +113,10 @@ function setReady(value: boolean) {
 function presented(points?: number[][]) {
   busy = false;
   if (points) positions = points;
-  if (!ready || motion.matches) return;
+  if (!ready || motion.matches || document.hidden || scrollY >= end) return;
   if (canvas.hidden) canvas.hidden = false;
   if (points) placeMarkers(clamp(scrollY / distance / .91), positions);
+  if (!frame) frame = requestAnimationFrame(draw);
 }
 
 async function startLocal() {
@@ -203,5 +206,8 @@ window.addEventListener("pointermove", (e) => {
   targetY = (e.clientY / innerHeight) * 2 - 1;
   invalidate();
 });
-motion.addEventListener("change", refresh);
+motion.addEventListener("change", () => {
+  resize();
+  refresh();
+});
 resize();

@@ -14,8 +14,28 @@ self.onmessage = async ({ data }: MessageEvent<Scene>) => {
     self.postMessage("unsupported");
     return;
   }
-  canvas.addEventListener("webglcontextlost", () => self.postMessage("lost"));
+  let pending: ReturnType<typeof setTimeout>;
+  canvas.addEventListener("webglcontextlost", () => {
+    clearTimeout(pending);
+    self.postMessage("lost");
+  });
   canvas.addEventListener("webglcontextrestored", () => self.postMessage("ready"));
-  self.onmessage = ({ data }: MessageEvent<Frame>) => self.postMessage(draw(data));
+  const gl = canvas.getContext("webgl2")!;
+  self.onmessage = ({ data }: MessageEvent<Frame>) => {
+    const points = draw(data);
+    // Keep the frame in flight until the GPU has finished the draw commands.
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return self.postMessage(points);
+    gl.flush();
+    const check = () => {
+      if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+        pending = setTimeout(check, 4);
+        return;
+      }
+      gl.deleteSync(fence);
+      self.postMessage(points);
+    };
+    pending = setTimeout(check, 0);
+  };
   self.postMessage("ready");
 };

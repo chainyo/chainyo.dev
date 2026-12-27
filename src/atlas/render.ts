@@ -137,9 +137,13 @@ export async function createAtlas(
   });
   const point = new Vector3();
   if (renderer.extensions.has("KHR_parallel_shader_compile")) {
-    await renderer.compileAsync(scene, camera);
+    await Promise.all([
+      renderer.compileAsync(scene, camera),
+      renderer.compileAsync(atelier.scene, atelier.camera),
+    ]);
   } else {
     renderer.compile(scene, camera);
+    renderer.compile(atelier.scene, atelier.camera);
   }
   renderer.initTexture(uniforms.day.value);
   renderer.initTexture(uniforms.night.value);
