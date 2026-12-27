@@ -1,6 +1,7 @@
 ---
 import { getImage, Image } from "astro:assets";
 import Head from "../Head.astro";
+import ArchivePainting from "../atlas/ArchivePainting.astro";
 import { github, linkedin } from "../atlas/profiles";
 import painting from "../assets/valley.png";
 import atlas from "../assets/atlas.png";
@@ -39,9 +40,9 @@ const route = [
       <div id="painting">
         <div class="stage">
           <div class="world">
-            <Image class="underpainting" src={painting} width={120} format="webp" quality={55} alt="" loading="eager" />
-            <img id="day" src={day.src} alt="" width="1672" height="941" fetchpriority="high" />
-            <img id="night" src={night.src} alt="" width="1672" height="941" fetchpriority="low" />
+            <Image class="underpainting" src={painting} width={48} format="webp" quality={65} alt="" loading="eager" />
+            <img id="day" src={day.src} alt="" width="1672" height="941" fetchpriority="high" decoding="async" />
+            <img id="night" data-src={night.src} alt="" width="1672" height="941" fetchpriority="low" decoding="async" />
             <canvas hidden aria-hidden="true"></canvas>
             <div class="shade"></div>
             <div id="landmarks" hidden role="group" aria-label="Career landmarks">
@@ -126,14 +127,12 @@ const route = [
             <ol>
               {experience.map(({id, name, date, role, detail, logo, scene, alt}) =>
                 <li id={id}>
-                  <Image class="scene" src={scene} alt={alt} widths={[640, 1024, 1536]}
-                    sizes="(max-width: 750px) calc(100vw - 40px), min(70vw, 1450px)"
-                    format="webp" quality={87} loading="lazy" />
+                  <ArchivePainting class="scene" src={scene} alt={alt} />
                   <details name="experience">
                     <summary><h3>{name}</h3></summary>
                     <div class="role">
                       <div class="position">
-                        <img src={`/marks/${id}.${logo}`} width="44" height="44" alt="" />
+                        <img src={`/marks/${id}.${logo}`} loading="lazy" width="44" height="44" alt="" />
                         <div>
                           <strong>{role}</strong>
                           <small>{date}</small>

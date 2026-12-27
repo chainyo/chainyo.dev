@@ -1,5 +1,39 @@
 import { expect, test } from "@playwright/test";
 
+test("a direct project visit starts the atlas only when the visitor scrolls back", async ({ page }) => {
+  const workers: string[] = [];
+  page.on("worker", worker => workers.push(worker.url()));
+  await page.goto("/#personal");
+  await expect(page.getByRole("heading", { name: "Personal projects." })).toBeInViewport();
+  await expect(page.locator("canvas")).toBeHidden();
+  expect(workers).toHaveLength(0);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.locator("canvas")).toBeVisible({ timeout: 15000 });
+  expect(workers).toHaveLength(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("canvas")).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator("canvas")).toBeVisible();
+  expect(workers).toHaveLength(1);
+});
+
+test("the painting still animates without offscreen canvas support", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "transferControlToOffscreen", { value: undefined });
+  });
+  await page.goto("/");
+  await expect(page.locator("canvas")).toBeVisible({ timeout: 15000 });
+});
+
+test("only fingerprinted assets get immutable caching", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const home = await page.goto("/");
+  const painting = await page.locator("#day").evaluate((image: HTMLImageElement) => image.currentSrc);
+  const asset = await request.head(painting);
+  expect(asset.headers()["cache-control"]).toContain("immutable");
+  expect(home!.headers()["cache-control"]).not.toContain("immutable");
+});
+
 for (const failed of [false, true]) {
   test(`the homepage stays usable when the painting ${failed ? "fails" : "loads slowly"}`, async ({ page }, info) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

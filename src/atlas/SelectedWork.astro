@@ -8,6 +8,7 @@ import network from "../assets/huggingface.png";
 import aqueduct from "../assets/experience/kubeply.png";
 import goggles from "../assets/pilot.png";
 import RepoHeading from "./RepoHeading.astro";
+import ArchivePainting from "./ArchivePainting.astro";
 import Tools from "./Tools.astro";
 
 const groups = [
@@ -131,11 +132,11 @@ const projects = [
   {groups.map(({name, logo, painting, contributions, showPullRequests = true}) =>
     <div class="group" id={"open-source-" + logo} role="group" aria-label={name} tabindex="-1">
       <div class:list={["banner", logo]}>
-        <Image class="backdrop" src={painting} width={1560} format="webp" quality={87} alt="" />
+        <ArchivePainting class="backdrop" src={painting} alt="" />
         <div class="identity">
           {logo === "tauri-pilot"
             ? <Image class="mark" src={pilot} width={144} alt="" />
-            : <img class="mark" src={"/marks/" + logo + ".svg"} width="40" height="40" alt="" />}
+            : <img class="mark" src={"/marks/" + logo + ".svg"} loading="lazy" width="40" height="40" alt="" />}
           {name}
         </div>
       </div>

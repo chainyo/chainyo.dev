@@ -1,6 +1,9 @@
+import type { Frame } from "./render";
+import type { Scene } from "./atlas.worker";
+
 const painting = document.querySelector<HTMLElement>("#painting")!;
 const stage = document.querySelector<HTMLElement>(".stage")!;
-const canvas = document.querySelector("canvas")!;
+let canvas = document.querySelector("canvas")!;
 const day = document.querySelector<HTMLImageElement>("#day")!;
 const night = document.querySelector<HTMLImageElement>("#night")!;
 const landmarks = document.querySelector<HTMLElement>("#landmarks")!;
@@ -39,7 +42,13 @@ function placeMarkers(p: number, positions: number[][]) {
   });
 }
 
-let atlas: Awaited<ReturnType<typeof import("./render").createAtlas>> | undefined;
+let render: ((state: Frame) => void) | undefined;
+let busy = false;
+let ready = false;
+let visible = false;
+let started = false;
+let width = 0, height = 0, clipLeft = 0;
+let positions = locations;
 let x = 0,
   y = 0,
   targetX = 0,
@@ -60,60 +69,139 @@ function draw(now: number) {
   if (scrollY >= end) return;
   const scroll = scrollY / distance;
   const p = motion.matches ? Number(scroll >= 0.5) : clamp(scroll / 0.91);
-  const active = atlas?.available && !motion.matches;
+  const active = ready && !motion.matches;
   if (active) frame = requestAnimationFrame(draw);
   if (!dirty && now - lastDraw < 1000 / 30 - 1) return;
-  lastDraw = now;
-  if (!dirty && active && atlas) {
-    atlas.animate(now / 1000);
-    return;
+  if (dirty) {
+    dirty = false;
+    painting.style.setProperty("--progress", String(p));
+    painting.style.setProperty("--lift", String(smooth(0.18, 0.84, p)));
+    if (!active) canvas.hidden = true;
+    placeMarkers(p, active ? positions : locations);
   }
-  dirty = false;
-  painting.style.setProperty("--progress", String(p));
-  painting.style.setProperty("--lift", String(smooth(0.18, 0.84, p)));
-  canvas.hidden = !active;
-  let positions = locations;
-  if (active && atlas) {
+  if (active && render && !busy) {
+    lastDraw = now;
     x += (targetX - x) * 0.105;
     y += (targetY - y) * 0.105;
-    positions = atlas.draw(p, x, y, now / 1000);
-    if (Math.abs(targetX - x) + Math.abs(targetY - y) > 0.001) invalidate();
+    if (Math.abs(targetX - x) < .001) x = targetX;
+    if (Math.abs(targetY - y) < .001) y = targetY;
+    if (x !== targetX || y !== targetY) dirty = true;
+    render({ width, height, clipLeft, progress: p, x, y, time: now / 1000 });
   }
-  placeMarkers(p, positions);
 }
 
 function resize() {
   end = painting.offsetHeight;
   distance = Math.max(1, end - stage.offsetHeight);
-  atlas?.resize();
+  const world = canvas.parentElement!;
+  const w = world.clientWidth, h = world.clientHeight;
+  const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2600000 / (w * h)));
+  width = Math.floor(w * ratio);
+  height = Math.floor(h * ratio);
+  clipLeft = Math.max(0, Math.floor((-world.offsetLeft - 2) * ratio));
   invalidate();
 }
 
+function setReady(value: boolean) {
+  ready = value;
+  busy = false;
+  invalidate();
+}
+
+function presented(points?: number[][]) {
+  busy = false;
+  if (points) positions = points;
+  if (!ready || motion.matches) return;
+  if (canvas.hidden) canvas.hidden = false;
+  if (points) placeMarkers(clamp(scrollY / distance / .91), positions);
+}
+
+async function startLocal() {
+  const { createAtlas } = await import("./render");
+  const drawFrame = await createAtlas(canvas, day, night, locations);
+  if (!drawFrame) return;
+  canvas.addEventListener("webglcontextlost", () => setReady(false));
+  canvas.addEventListener("webglcontextrestored", () => setReady(true));
+  render = state => presented(drawFrame(state));
+  setReady(true);
+}
+
 async function start() {
-  if (!(await paintingReady) || motion.matches || atlas) return;
-  const context = canvas.getContext("webgl2", { alpha: false, antialias: true });
-  if (!context) return;
-  const [module] = await Promise.all([import("./render"), night.decode()]);
-  atlas = await module.createAtlas(canvas, context, day, night, locations);
-  resize();
+  if (started || document.hidden || !visible) return;
+  const painted = await paintingReady;
+  if (!visible || started) return;
+  if (!night.src) night.src = night.dataset.src!;
+  if (motion.matches || !painted) return;
+  started = true;
+  await Promise.all([
+    night.decode(),
+    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  ]);
+  if (!visible || motion.matches || document.hidden) {
+    started = false;
+    return;
+  }
+  if (!canvas.transferControlToOffscreen || !window.createImageBitmap) return startLocal();
+  const bitmaps = await Promise.all([day, night].map(image =>
+    createImageBitmap(image, { imageOrientation: "flipY" })
+  )).catch(() => undefined);
+  if (!bitmaps) return startLocal();
+  const worker = new Worker(new URL("./atlas.worker.ts", import.meta.url), { type: "module" });
+  const offscreen = canvas.transferControlToOffscreen();
+  const scene: Scene = { canvas: offscreen, day: bitmaps[0], night: bitmaps[1], locations };
+  function retryLocal() {
+    worker.terminate();
+    setReady(false);
+    const replacement = canvas.cloneNode() as HTMLCanvasElement;
+    canvas.replaceWith(replacement);
+    canvas = replacement;
+    void startLocal().catch(fallback);
+  }
+  worker.onmessage = ({ data }: MessageEvent<"unsupported" | "ready" | "lost" | number[][] | undefined>) => {
+    if (data === "unsupported") return retryLocal();
+    if (data === "ready" || data === "lost") {
+      setReady(data === "ready");
+    } else {
+      presented(data);
+    }
+  };
+  worker.onerror = retryLocal;
+  render = state => {
+    busy = true;
+    worker.postMessage(state);
+  };
+  worker.postMessage(scene, [offscreen, ...bitmaps]);
 }
 
-function load() {
-  resize();
-  start().catch((error) => console.warn("The atlas will use still images.", error));
+function fallback(error: unknown) {
+  setReady(false);
+  console.warn("The atlas will use still images.", error);
 }
 
-canvas.addEventListener("webglcontextlost", invalidate);
-canvas.addEventListener("webglcontextrestored", resize);
-document.addEventListener("visibilitychange", invalidate);
+function refresh() {
+  invalidate();
+  void start().catch(fallback);
+}
+
+function observePainting() {
+  document.documentElement.classList.add("navigation-ready");
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    refresh();
+  }).observe(painting);
+}
+if (location.hash && document.readyState !== "complete")
+  window.addEventListener("load", () => requestAnimationFrame(observePainting), { once: true });
+else observePainting();
+document.addEventListener("visibilitychange", refresh);
 window.addEventListener("resize", resize);
 window.addEventListener("scroll", invalidate, { passive: true });
 window.addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse" || !atlas || motion.matches || !scrollY || scrollY >= end) return;
+  if (e.pointerType !== "mouse" || !ready || motion.matches || !scrollY || scrollY >= end) return;
   if (e.target instanceof Element && e.target.closest(".pin")) return;
   targetX = (e.clientX / innerWidth) * 2 - 1;
   targetY = (e.clientY / innerHeight) * 2 - 1;
   invalidate();
 });
-motion.addEventListener("change", load);
-load();
+motion.addEventListener("change", refresh);
+resize();

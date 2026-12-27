@@ -155,6 +155,7 @@ test("the lava and ridge particles move while the markers stay still", async ({ 
 
 test("the route works without WebGL", async ({ page }) => {
   await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "transferControlToOffscreen", { value: undefined });
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto("/");
@@ -358,6 +359,8 @@ test("every employer has a transparent mark", async ({ page }) => {
   const logos = page.getByRole("listitem").locator('img[alt=""]');
   await expect(logos).toHaveCount(7);
   for (const image of await logos.all()) {
+    await image.evaluate(img => { img.closest("details")!.open = true });
+    await image.scrollIntoViewIfNeeded();
     const result = await image.evaluate(async (logo: HTMLImageElement) => {
       await logo.decode();
       const ctx = document.createElement("canvas").getContext("2d")!;
@@ -378,6 +381,8 @@ test("each role has its own painting", async ({ page }) => {
   for (const entry of await entries.all()) {
     const scene = entry.getByRole("img");
     await scene.scrollIntoViewIfNeeded();
+    await expect.poll(() => scene.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(320);
     paintings.add(
       await scene.evaluate(async (image: HTMLImageElement) => {
         await image.decode();

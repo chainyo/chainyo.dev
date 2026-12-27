@@ -11,7 +11,7 @@ const rows = [
         <div class="strip" aria-hidden={copy}>
           {row.map(name =>
             <img src={`/marks/tools/${name.toLowerCase().replace(" ", "")}.svg`}
-              alt={name} fetchpriority="low" width="40" height="40" />
+              alt={name} loading="lazy" fetchpriority="low" width="40" height="40" />
           )}
         </div>
       )}
