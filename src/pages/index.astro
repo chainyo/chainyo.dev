@@ -13,9 +13,12 @@ import Writing from "../atlas/Writing.astro";
 import Epilogue from "../atlas/Epilogue.astro";
 import Music from "../atlas/Music.astro";
 
-const [day, night] = await Promise.all([painting, atlas].map(src =>
-  getImage({ src, format: "webp", quality: 92 })
-));
+const [day, night, dayFallback, nightFallback] = await Promise.all([
+  getImage({ src: painting, format: "avif", quality: 80 }),
+  getImage({ src: atlas, format: "avif", quality: 84 }),
+  getImage({ src: painting, format: "webp", quality: 92 }),
+  getImage({ src: atlas, format: "webp", quality: 92 }),
+]);
 
 const route = [
   ["arkea", 568, 699],
@@ -30,7 +33,7 @@ const route = [
 <!doctype html>
 <html lang="en">
   <head>
-    <link rel="preload" as="image" href={day.src} fetchpriority="high" />
+    <link rel="preload" as="image" type="image/avif" href={day.src} fetchpriority="high" />
     <Head title="Thomas Chaigneau — Founding Engineer at Material Difference"
       description="I’m Thomas Chaigneau, a founding engineer at Material Difference. I build data pipelines and machine learning infrastructure for mineral exploration." />
   </head>
@@ -41,8 +44,11 @@ const route = [
         <div class="stage">
           <div class="world">
             <Image class="underpainting" src={painting} width={48} format="webp" quality={65} alt="" loading="eager" />
-            <img id="day" src={day.src} alt="" width="1672" height="941" fetchpriority="high" decoding="async" />
-            <img id="night" data-src={night.src} alt="" width="1672" height="941" fetchpriority="low" decoding="async" />
+            <picture>
+              <source type="image/avif" srcset={day.src} />
+              <img id="day" src={dayFallback.src} alt="" width="1672" height="941" fetchpriority="high" decoding="async" />
+            </picture>
+            <img id="night" data-src={nightFallback.src} data-avif={night.src} alt="" width="1672" height="941" fetchpriority="low" decoding="async" />
             <canvas hidden aria-hidden="true"></canvas>
             <div class="shade"></div>
             <div id="landmarks" hidden role="group" aria-label="Career landmarks">

@@ -39,6 +39,7 @@ function paperGrain() {
 }
 
 export interface Frame {
+  night?: ImageBitmap;
   width: number;
   height: number;
   clipLeft: number;
@@ -51,8 +52,8 @@ export interface Frame {
 export async function createAtlas(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   day: HTMLImageElement | ImageBitmap,
-  night: HTMLImageElement | ImageBitmap,
   locations: number[][],
+  night?: HTMLImageElement,
 ) {
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true }) as WebGL2RenderingContext | null;
   if (!context) return;
@@ -67,7 +68,7 @@ export async function createAtlas(
   orbit(0, 0);
   const uniforms = {
     day: { value: new Texture(day) },
-    night: { value: new Texture(night) },
+    night: { value: new Texture<HTMLImageElement | ImageBitmap>(night) },
     grain: { value: paperGrain() },
     resolution: { value: new Vector2() },
     time: { value: 0 },
@@ -75,7 +76,8 @@ export async function createAtlas(
     progress: { value: 0 },
     scale: { value: 1 },
   };
-  uniforms.day.value.needsUpdate = uniforms.night.value.needsUpdate = true;
+  uniforms.day.value.needsUpdate = true;
+  if (night) uniforms.night.value.needsUpdate = true;
   const atelier = studio(uniforms.day.value);
   const surface = terrain();
   const screen = new PlaneGeometry(2, 2);
@@ -146,7 +148,6 @@ export async function createAtlas(
     renderer.compile(atelier.scene, atelier.camera);
   }
   renderer.initTexture(uniforms.day.value);
-  renderer.initTexture(uniforms.night.value);
   function animate(time: number) {
     const progress = uniforms.progress.value;
     uniforms.time.value = time;
@@ -159,7 +160,11 @@ export async function createAtlas(
   }
 
   let lastX = NaN, lastY = NaN, lastClip = -1;
-  return ({ width: w, height: h, clipLeft, progress, x, y, time }: Frame) => {
+  return ({ width: w, height: h, clipLeft, progress, x, y, time, night }: Frame) => {
+    if (night) {
+      uniforms.night.value.image = night;
+      uniforms.night.value.needsUpdate = true;
+    }
     if (canvas.width !== w || canvas.height !== h || clipLeft !== lastClip) {
       lastClip = clipLeft;
       renderer.setSize(w, h, false);

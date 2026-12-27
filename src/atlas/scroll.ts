@@ -45,6 +45,7 @@ function placeMarkers(p: number, positions: number[][]) {
 let render: ((state: Frame) => void) | undefined;
 let busy = false;
 let ready = false;
+let waitingForMap = false;
 let visible = false;
 let started = false;
 let width = 0, height = 0, clipLeft = 0;
@@ -67,7 +68,7 @@ function draw(now: number) {
   frame = 0;
   if (document.hidden) return;
   if (scrollY >= end) return;
-  const scroll = scrollY / distance;
+  const scroll = waitingForMap && !motion.matches ? 0 : scrollY / distance;
   const p = motion.matches ? Number(scroll >= 0.5) : clamp(scroll / 0.91);
   const active = ready && !motion.matches;
   if (!dirty && now - lastDraw < 1000 / 30 - 1) {
@@ -120,8 +121,8 @@ function presented(points?: number[][]) {
 }
 
 async function startLocal() {
-  const { createAtlas } = await import("./render");
-  const drawFrame = await createAtlas(canvas, day, night, locations);
+  const [{ createAtlas }] = await Promise.all([import("./render"), night.decode()]);
+  const drawFrame = await createAtlas(canvas, day, locations, night);
   if (!drawFrame) return;
   canvas.addEventListener("webglcontextlost", () => setReady(false));
   canvas.addEventListener("webglcontextrestored", () => setReady(true));
@@ -133,34 +134,43 @@ async function start() {
   if (started || document.hidden || !visible) return;
   const painted = await paintingReady;
   if (!visible || started) return;
-  if (!night.src) night.src = night.dataset.src!;
+  if (!night.src) {
+    const usesAvif = painted && day.currentSrc !== day.src;
+    night.src = usesAvif ? night.dataset.avif! : night.dataset.src!;
+  }
   if (motion.matches || !painted) return;
   started = true;
-  await Promise.all([
-    night.decode(),
-    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  ]);
+  if (!canvas.transferControlToOffscreen || !window.createImageBitmap) return startLocal();
+  const bitmap = await createImageBitmap(day, { imageOrientation: "flipY" }).catch(() => undefined);
   if (!visible || motion.matches || document.hidden) {
+    bitmap?.close();
     started = false;
     return;
   }
-  if (!canvas.transferControlToOffscreen || !window.createImageBitmap) return startLocal();
-  const bitmaps = await Promise.all([day, night].map(image =>
-    createImageBitmap(image, { imageOrientation: "flipY" })
-  )).catch(() => undefined);
-  if (!bitmaps) return startLocal();
+  if (!bitmap) return startLocal();
   const worker = new Worker(new URL("./atlas.worker.ts", import.meta.url), { type: "module" });
   const offscreen = canvas.transferControlToOffscreen();
-  const scene: Scene = { canvas: offscreen, day: bitmaps[0], night: bitmaps[1], locations };
-  function retryLocal() {
+  const scene: Scene = { canvas: offscreen, day: bitmap, locations };
+  waitingForMap = true;
+  let map: ImageBitmap | undefined;
+  let stopped = false;
+  function stopWorker() {
+    stopped = true;
+    waitingForMap = false;
+    map?.close();
     worker.terminate();
     setReady(false);
+  }
+  function retryLocal() {
+    if (stopped) return;
+    stopWorker();
     const replacement = canvas.cloneNode() as HTMLCanvasElement;
     canvas.replaceWith(replacement);
     canvas = replacement;
     void startLocal().catch(fallback);
   }
   worker.onmessage = ({ data }: MessageEvent<"unsupported" | "ready" | "lost" | number[][] | undefined>) => {
+    if (stopped) return;
     if (data === "unsupported") return retryLocal();
     if (data === "ready" || data === "lost") {
       setReady(data === "ready");
@@ -171,9 +181,25 @@ async function start() {
   worker.onerror = retryLocal;
   render = state => {
     busy = true;
-    worker.postMessage(state);
+    if (map) {
+      worker.postMessage({ ...state, night: map }, [map]);
+      map = undefined;
+    } else worker.postMessage(state);
   };
-  worker.postMessage(scene, [offscreen, ...bitmaps]);
+  worker.postMessage(scene, [offscreen, bitmap]);
+  try {
+    await night.decode();
+  } catch (error) {
+    if (stopped) return;
+    stopWorker();
+    throw error;
+  }
+  if (stopped) return;
+  map = await createImageBitmap(night, { imageOrientation: "flipY" }).catch(() => undefined);
+  if (stopped) return map?.close();
+  if (!map) return retryLocal();
+  waitingForMap = false;
+  invalidate();
 }
 
 function fallback(error: unknown) {

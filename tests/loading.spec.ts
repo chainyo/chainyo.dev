@@ -26,6 +26,29 @@ test("a direct project visit starts the atlas only when the visitor scrolls back
   expect(workers).toHaveLength(1);
 });
 
+test("the painting animates while the map loads and catches up with the scroll position", async ({ page }) => {
+  const pending = Promise.withResolvers<void>();
+  await page.route(/\/atlas\.[^/]+\.(avif|webp)$/, async route => {
+    await pending.promise;
+    await route.continue();
+  });
+  const landmarks = page.getByRole("group", { name: "Career landmarks" });
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#night")).toHaveJSProperty("complete", false);
+    await page.evaluate(() => scrollTo({
+      top: document.getElementById("painting")!.offsetHeight - innerHeight,
+      behavior: "instant",
+    }));
+    await expect(landmarks).toBeHidden();
+  } finally {
+    pending.resolve();
+  }
+  await expect(landmarks.getByRole("link", { name: "Material Difference" })).toBeInViewport();
+  await expect(page.locator("canvas")).toBeVisible();
+});
+
 test("the painting still animates without offscreen canvas support", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(HTMLCanvasElement.prototype, "transferControlToOffscreen", { value: undefined });
@@ -48,7 +71,7 @@ for (const failed of [false, true]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const painting = page.locator("#day");
-    const url = await painting.evaluate((img: HTMLImageElement) => img.src);
+    const url = await painting.evaluate((img: HTMLImageElement) => img.currentSrc);
     await page.goto("about:blank");
     if (failed) await page.setViewportSize({ width: 390, height: 844 });
     else await page.emulateMedia({ reducedMotion: "no-preference" });
