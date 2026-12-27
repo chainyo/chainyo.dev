@@ -98,6 +98,22 @@ for (const [width, height] of [
   });
 }
 
+test("the painted frame fits the canvas after a phone rotates", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toBeVisible();
+  const aspectError = () => canvas.evaluate((el: HTMLCanvasElement) =>
+    Math.abs(el.width / el.height - el.clientWidth / el.clientHeight)
+  );
+  await expect.poll(aspectError).toBeLessThan(0.01);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(aspectError).toBeLessThan(0.01);
+  await scroll(page, 1);
+  await expect(page.getByRole("group", { name: "Career landmarks" })).toBeVisible();
+  await expect(canvas).toBeVisible();
+});
+
 test("main navigation links to projects, the blog and both profiles", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 568 });
