@@ -3,13 +3,12 @@ import { createAtlas, type Frame } from "./render";
 export interface Scene {
   canvas: OffscreenCanvas;
   day: ImageBitmap;
-  night: ImageBitmap;
   locations: number[][];
 }
 
 self.onmessage = async ({ data }: MessageEvent<Scene>) => {
-  const { canvas, day, night, locations } = data;
-  const draw = await createAtlas(canvas, day, night, locations).catch(() => undefined);
+  const { canvas, day, locations } = data;
+  const draw = await createAtlas(canvas, day, locations).catch(() => undefined);
   if (!draw) {
     self.postMessage("unsupported");
     return;

@@ -22,12 +22,12 @@ a:hover, h2 span { color:var(--ember) }
   position:sticky; top:0; height:100dvh;
   overflow:clip; isolation:isolate;
 }
-.world, .world > :is(img,canvas,.shade,#landmarks) {
+.world, .world :is(img,canvas,.shade,#landmarks) {
   position:absolute; inset:0; width:100%; height:100%;
 }
 .world { z-index:-1; background:radial-gradient(ellipse at 68% 32%,#654124,#23170f 50%,#090604 90%) }
 .world:has(canvas:not([hidden])) { background:none }
-.world:has(canvas:not([hidden])) > img { visibility:hidden }
+.world:has(canvas:not([hidden])) img { visibility:hidden }
 .compass {
   display:none;
   position:absolute;

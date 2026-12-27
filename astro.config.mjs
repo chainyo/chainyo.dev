@@ -1,10 +1,11 @@
-import { defineConfig } from "astro/config";
+import { defineConfig, sharpImageService } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
   site: "https://chainyo.dev",
   trailingSlash: "never",
   build: { format: "file", inlineStylesheets: "always" },
+  image: { service: sharpImageService({ avif: { effort: 6 } }) },
   integrations: [sitemap()],
   markdown: {
     shikiConfig: {
