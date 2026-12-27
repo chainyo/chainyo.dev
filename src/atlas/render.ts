@@ -18,7 +18,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { height, pitch, terrain, width } from "./terrain";
+import { height, markerPoint, pitch, terrain, width } from "./terrain";
 import { studio } from "./studio";
 import daylight from "./daylight.glsl?raw";
 import paint from "./paint.glsl?raw";
@@ -38,13 +38,24 @@ function paperGrain() {
   return map;
 }
 
+export interface Frame {
+  width: number;
+  height: number;
+  clipLeft: number;
+  progress: number;
+  x: number;
+  y: number;
+  time: number;
+}
+
 export async function createAtlas(
-  canvas: HTMLCanvasElement,
-  context: WebGL2RenderingContext,
-  day: HTMLImageElement,
-  night: HTMLImageElement,
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  day: HTMLImageElement | ImageBitmap,
+  night: HTMLImageElement | ImageBitmap,
   locations: number[][],
 ) {
+  const context = canvas.getContext("webgl2", { alpha: false, antialias: true }) as WebGL2RenderingContext | null;
+  if (!context) return;
   const renderer = new WebGLRenderer({ canvas, context });
   const scene = new Scene();
   const camera = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 1, 5000);
@@ -122,7 +133,7 @@ export async function createAtlas(
   const ray = new Raycaster();
   const anchors = locations.map(([x, y]) => {
     ray.setFromCamera(new Vector2(2 * x - 1, 1 - 2 * y), camera);
-    return ray.intersectObject(mountains)[0].point;
+    return markerPoint(surface, ray.ray);
   });
   const point = new Vector3();
   if (renderer.extensions.has("KHR_parallel_shader_compile")) {
@@ -143,32 +154,32 @@ export async function createAtlas(
     atelier.draw(renderer, time, progress);
   }
 
-  return {
-    animate,
-    get available() {
-      return !context.isContextLost();
-    },
-    resize() {
-      const world = canvas.parentElement!;
-      const w = world.clientWidth,
-        h = world.clientHeight;
-      const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2600000 / (w * h)));
-      renderer.setSize(w * ratio, h * ratio, false);
+  let lastX = NaN, lastY = NaN, lastClip = -1;
+  return ({ width: w, height: h, clipLeft, progress, x, y, time }: Frame) => {
+    if (canvas.width !== w || canvas.height !== h || clipLeft !== lastClip) {
+      lastClip = clipLeft;
+      renderer.setSize(w, h, false);
+      renderer.setScissor(clipLeft, 0, w - clipLeft, h);
+      renderer.setScissorTest(clipLeft > 0);
       renderer.getDrawingBufferSize(uniforms.resolution.value);
       uniforms.scale.value = Math.max(0.54, canvas.width / width);
-    },
-    draw(progress: number, x: number, y: number, time: number) {
+    }
+    const changed = progress !== uniforms.progress.value || x !== lastX || y !== lastY;
+    if (changed) {
+      lastX = x;
+      lastY = y;
       const turn = Math.sin(progress * Math.PI);
       orbit(0.075 * turn + 0.035 * x * progress, 0.04 * turn + 0.022 * y * progress);
       uniforms.progress.value = progress;
       dustCloud.visible = progress > 0;
       mountains.geometry = progress === 0 ? screen : surface;
-      animate(time);
-      if (progress < 0.84) return locations;
+    }
+    animate(time);
+    if (changed && progress > 0.86) {
       return anchors.map((anchor) => {
         point.copy(anchor).project(camera);
         return [(point.x + 1) / 2, (1 - point.y) / 2];
       });
-    },
+    }
   };
 }

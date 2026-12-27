@@ -10,8 +10,8 @@
   background: #060607;
   color: var(--paper);
   scrollbar-width: none;
-  scroll-behavior: smooth;
 }
+html.navigation-ready { scroll-behavior:smooth }
 body, h1, h2, h3, p, ol { margin: 0 }
 body::-webkit-scrollbar { display: none }
 a { color:inherit; text-decoration:none; transition:color .2s }
@@ -26,7 +26,6 @@ a:hover, h2 span { color:var(--ember) }
   position:absolute; inset:0; width:100%; height:100%;
 }
 .world { z-index:-1; background:radial-gradient(ellipse at 68% 32%,#654124,#23170f 50%,#090604 90%) }
-.underpainting { filter:blur(8px); transform:scale(1.05) }
 .compass {
   display:none;
   position:absolute;
@@ -191,6 +190,6 @@ h1 {
   .pin[href="#material-difference"]::before { transform:rotate(53deg) }
 }
 @media (prefers-reduced-motion:reduce) {
-  :root { scroll-behavior:auto }
+  html.navigation-ready { scroll-behavior:auto }
   #painting { height:200svh }
 }

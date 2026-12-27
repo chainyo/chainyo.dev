@@ -1,8 +1,9 @@
-import { PlaneGeometry, MathUtils } from "three";
+import { PlaneGeometry, MathUtils, Ray, Vector3 } from "three";
 
 export const width = 1672,
   height = 941;
 export const pitch = Math.PI / 6;
+const margin = 120;
 
 // Each row gives the image positions of one ridge from left to right.
 const columns = [0, 205, 385, 520, 620, 764, 870, 910, 1040, 1112, 1220, 1310, 1380, 1445, 1560, width];
@@ -32,7 +33,7 @@ export function terrain() {
   const surface = new PlaneGeometry(1, 1, across, rows);
   const { position, uv } = surface.attributes;
   for (let i = 0; i <= across; i++) {
-    const x = ((width + 240) * i) / across - 120;
+    const x = ((width + 2 * margin) * i) / across - margin;
     const profile = [-175, ...ridges.map((row) => sample(row, x)), height + 175];
     for (let j = 0; j <= rows; j++) {
       const strip = Math.min(profile.length - 2, Math.floor(j / steps));
@@ -53,4 +54,23 @@ export function terrain() {
   }
   surface.computeVertexNormals();
   return surface;
+}
+
+export function markerPoint(surface: PlaneGeometry, ray: Ray) {
+  const { widthSegments: columns, heightSegments: rows } = surface.parameters;
+  const column = Math.floor(columns * (.5 + ray.origin.x / (width + 2 * margin)));
+  const vertices = surface.getAttribute("position");
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), d = new Vector3();
+  const hit = new Vector3();
+  // The initial camera looks along one column. Test the nearest row first.
+  for (let row = rows - 1; row >= 0; row--) {
+    const index = row * (columns + 1) + column;
+    a.fromBufferAttribute(vertices, index);
+    b.fromBufferAttribute(vertices, index + columns + 1);
+    c.fromBufferAttribute(vertices, index + columns + 2);
+    d.fromBufferAttribute(vertices, index + 1);
+    if (ray.intersectTriangle(b, c, d, false, hit) || ray.intersectTriangle(a, b, d, false, hit))
+      return hit;
+  }
+  throw new Error("The marker is outside the terrain.");
 }
