@@ -174,7 +174,7 @@ export function studio(day: Texture) {
     renderer.render(scene, camera);
     renderer.autoClear = true;
   }
-  return { pose, draw };
+  return { pose, draw, scene, camera };
 }
 
 function plume(head: Group) {

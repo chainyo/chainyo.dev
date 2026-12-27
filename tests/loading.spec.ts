@@ -12,8 +12,17 @@ test("a direct project visit starts the atlas only when the visitor scrolls back
   expect(workers).toHaveLength(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator("canvas")).toBeHidden();
+  await expect(page.locator("#day")).toBeVisible();
+  await page.evaluate(() => scrollTo({
+    top: document.getElementById("painting")!.offsetHeight - innerHeight,
+    behavior: "instant",
+  }));
+  await expect(page.locator("#night")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#night")).toBeVisible();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator("canvas")).toBeVisible();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   expect(workers).toHaveLength(1);
 });
 
