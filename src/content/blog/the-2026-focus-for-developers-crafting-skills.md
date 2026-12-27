@@ -2,7 +2,7 @@
 title: "The 2026 Focus for Developers: Crafting Skills"
 date: "2026-01-22"
 cover: "../../assets/printing-house.png"
-summary: "Why I think skills, not prompts, define 2026 developer workflows, with a timeline and a practical example."
+summary: "How I turned repeated prompts into reusable Codex skills, with an OpenSpec example that checks my work before I commit."
 ---
 
 A year ago I typed random prompts with a loose guide. Sometimes it worked, often it did not.
