@@ -246,18 +246,25 @@ for (const width of [390, 1440]) {
     await page.goto("/#open-source");
     const nav = page.getByRole("navigation", { name: "Section index" });
     const projects = page.getByRole("region", { name: "Personal projects." });
-    for (const [position, name] of [
-      [0.95, "Open source"],
-      [0.7, "Tools"],
-      [0.4, "Personal projects"],
-      [0.7, "Tools"],
-      [0.95, "Open source"],
+    for (const [position, name, numeral] of [
+      [0.95, "Open source", "II"],
+      [0.7, "Tools", "III"],
+      [0.4, "Personal projects", "IV"],
+      [0.7, "Tools", "III"],
+      [0.95, "Open source", "II"],
     ] as const) {
       await projects.evaluate((section, fraction) => {
         window.scrollBy({ top: section.getBoundingClientRect().top - innerHeight * fraction, behavior: "instant" });
       }, position);
       await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "location");
-      if (name === "Tools") {
+      if (width === 390) {
+        await expect(nav.locator("svg")).toBeHidden();
+        const marked = await nav.locator("b").evaluateAll(numbers =>
+          numbers.filter(number => getComputedStyle(number, "::before").content !== "none")
+            .map(number => number.textContent),
+        );
+        expect(marked).toEqual([numeral]);
+      } else if (name === "Tools") {
         const banner = (await page.getByRole("region", { name }).boundingBox())!;
         const connector = await nav.locator("path").evaluate(path => path.getBoundingClientRect());
         expect(Math.abs(connector.top - banner.y)).toBeLessThan(1);
@@ -381,7 +388,7 @@ test("each role has its own painting", async ({ page }) => {
   expect(paintings.size).toBe(7);
 });
 
-test("web links open in new tabs and keep the homepage open", async ({ page, context }) => {
+test("external links and individual articles open in new tabs", async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const homepage = page.url();
@@ -390,7 +397,7 @@ test("web links open in new tabs and keep the homepage open", async ({ page, con
     route.fulfill({ contentType: "text/html", body: "<title>External destination</title>" }),
   );
   await page.getByText("View earlier writing").click();
-  for (const link of await page.locator('a[href]:not([href^="#"], [href^="mailto:"])').all()) {
+  for (const link of await page.locator('a[href]:not([href^="#"], [href^="mailto:"], [href="/blog"])').all()) {
     const url = await link.evaluate((a: HTMLAnchorElement) => a.href);
     const [tab] = await Promise.all([page.waitForEvent("popup"), link.click()]);
     await expect(tab).toHaveURL(url);

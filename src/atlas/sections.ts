@@ -2,7 +2,8 @@ export {};
 const index = document.querySelector<HTMLElement>(".index")!;
 const links = [...index.querySelectorAll<HTMLAnchorElement>('a:not([href="#career"])')];
 const sections = links.map((link) => document.getElementById(link.hash.slice(1))!);
-const path = index.querySelector("path")!;
+const connector = index.querySelector("svg")!;
+const path = connector.querySelector("path")!;
 const roles = [...document.querySelectorAll<HTMLDetailsElement>('details[name="experience"]')];
 const chapterLinks = links.slice(roles.length);
 const toolsLink = index.querySelector<HTMLAnchorElement>('a[href="#tools"]')!;
@@ -34,9 +35,6 @@ function update() {
   if (opened >= 0 && bounds[opened].bottom > innerHeight * 0.24 && bounds[opened].top < innerHeight * 0.9)
     active = opened;
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) active = links.length - 1;
-  const dot = links[active].querySelector("i")!.getBoundingClientRect();
-  const x = dot.left + dot.width / 2 - frameBox.left;
-  const y = dot.top + dot.height / 2 - frameBox.top;
   if (active !== current) {
     if (current >= 0) {
       sections[current].classList.remove("current");
@@ -46,6 +44,10 @@ function update() {
     sections[active].classList.add("current");
     current = active;
   }
+  if (!connector.getClientRects().length) return;
+  const dot = links[active].querySelector("i")!.getBoundingClientRect();
+  const x = dot.left + dot.width / 2 - frameBox.left;
+  const y = dot.top + dot.height / 2 - frameBox.top;
   const entry = bounds[active];
   const left = entry.left - frameBox.left - 0.5;
   let upper = entry.top - frameBox.top;
