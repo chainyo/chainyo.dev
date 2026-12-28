@@ -103,11 +103,15 @@ test("the painted frame fits the canvas after a phone rotates", async ({ page })
   await page.goto("/");
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();
-  const aspectError = () => canvas.evaluate((el: HTMLCanvasElement) =>
-    Math.abs(el.width / el.height - el.clientWidth / el.clientHeight)
-  );
+  const ratio = await page.locator("#day").evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight);
+  const aspectError = () => canvas.evaluate((el: HTMLCanvasElement, ratio) => Math.max(
+    Math.abs(el.width / el.height - ratio),
+    Math.abs(el.clientWidth / el.clientHeight - ratio),
+  ), ratio);
   await expect.poll(aspectError).toBeLessThan(0.01);
+  const portraitWidth = await canvas.evaluate((el: HTMLCanvasElement) => el.width);
   await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => el.width)).not.toBe(portraitWidth);
   await expect.poll(aspectError).toBeLessThan(0.01);
   await scroll(page, 1);
   await expect(page.getByRole("group", { name: "Career landmarks" })).toBeVisible();
@@ -500,7 +504,8 @@ for (const width of [320, 768, 1440]) {
         await repository.click({ trial: true });
         await expect(article.getByRole("img", { name: /^[\d,]+ GitHub stars?$/ })).toBeVisible();
         if (section === huggingFace || section === pilot) {
-          const history = article.getByRole("link", { name: /merged pull/ });
+          const history = article.getByRole("link", { name: /^My pull requests/ });
+          await expect(history).toHaveAccessibleName(`${await history.innerText()} merged in ${await repository.innerText()}`);
           const url = new URL((await history.getAttribute("href"))!);
           expect(url.origin + url.pathname).toBe((await repository.getAttribute("href")) + "/pulls");
           expect(url.searchParams.get("q")).toContain("author:chainyo");
