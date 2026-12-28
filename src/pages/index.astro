@@ -1,6 +1,7 @@
 ---
 import { getImage, Image } from "astro:assets";
 import Head from "../Head.astro";
+import { company, job, name } from "../seo";
 import ArchivePainting from "../atlas/ArchivePainting.astro";
 import { github, linkedin } from "../atlas/profiles";
 import painting from "../assets/valley.png";
@@ -34,8 +35,8 @@ const route = [
 <html lang="en">
   <head>
     <link rel="preload" as="image" type="image/avif" href={day.src} fetchpriority="high" />
-    <Head title="Thomas Chaigneau — Founding Engineer at Material Difference"
-      description="I’m Thomas Chaigneau, a founding engineer at Material Difference. I build data pipelines and machine learning infrastructure for mineral exploration." />
+    <Head title={`${name} — ${job} at ${company}`}
+      description="I build data pipelines and machine learning infrastructure for mineral exploration at Material Difference. Explore my open source projects and writing." />
   </head>
   <body>
     <Music />

@@ -1,5 +1,6 @@
 ---
 import Journal from "../../blog/Journal.astro";
+import { writing } from "../../seo";
 import Frontispiece from "../../blog/Frontispiece.astro";
 import { posts, publicationDate } from "../../blog/posts";
 import { elsewhere, earlier } from "../../blog/elsewhere";
@@ -7,7 +8,7 @@ import WritingEntry from "../../atlas/WritingEntry.astro";
 
 const [latest, ...archive] = await posts();
 ---
-<Journal index title="Writing — Thomas Chaigneau" description="Essays and talks on software, machine learning and infrastructure." cover={latest?.data.cover}>
+<Journal index title={writing} description="Thomas Chaigneau’s articles and talks on AI coding agents, Kubernetes benchmarks, speech recognition and machine learning infrastructure.">
   <h1>Writing<span>.</span></h1>
   {latest && <a class="feature" href={"/blog/" + latest.id}>
     <Frontispiece post={latest} featured />

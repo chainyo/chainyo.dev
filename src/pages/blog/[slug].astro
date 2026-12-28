@@ -15,7 +15,7 @@ const { title, date, summary, cover } = post.data;
 const { Content, headings } = await render(post);
 const chapters = headings.filter(heading => heading.depth === 2);
 ---
-<Journal title={title + " — Thomas Chaigneau"} description={summary} date={date} cover={cover}>
+<Journal title={title} description={summary} date={date} cover={cover}>
   <article>
     <Frontispiece post={post} />
     <div class="reader">
