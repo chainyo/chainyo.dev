@@ -27,7 +27,7 @@ jobs:
       - run: bun run wrangler deploy --dry-run
       - run: bun run playwright install --with-deps chromium
       - run: bun run test --workers=1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           name: site
@@ -52,7 +52,7 @@ jobs:
         with:
           bun-version: 1.3.14
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: dist/
