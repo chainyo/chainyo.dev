@@ -98,7 +98,7 @@ for (const [width, height] of [
   });
 }
 
-test("the painted frame fits the canvas after a phone rotates", async ({ page }) => {
+test("the phone keeps the same render buffer during the zoom and resizes it on rotation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const canvas = page.locator("canvas");
@@ -109,12 +109,20 @@ test("the painted frame fits the canvas after a phone rotates", async ({ page })
     Math.abs(el.clientWidth / el.clientHeight - ratio),
   ), ratio);
   await expect.poll(aspectError).toBeLessThan(0.01);
-  const portraitWidth = await canvas.evaluate((el: HTMLCanvasElement) => el.width);
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => el.width)).not.toBe(portraitWidth);
-  await expect.poll(aspectError).toBeLessThan(0.01);
+  const bufferSize = () => canvas.evaluate((el: HTMLCanvasElement) => [el.width, el.height]);
+  const portraitSize = await bufferSize();
+  const opening = await canvas.boundingBox();
   await scroll(page, 1);
-  await expect(page.getByRole("group", { name: "Career landmarks" })).toBeVisible();
+  const landmarks = page.getByRole("group", { name: "Career landmarks" });
+  const summit = landmarks.getByRole("link", { name: "Material Difference" });
+  await expect(summit).toBeInViewport();
+  expect((await canvas.boundingBox())!.width).toBeLessThan(opening!.width);
+  expect(await bufferSize()).toEqual(portraitSize);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await scroll(page, 1);
+  await expect.poll(bufferSize).not.toEqual(portraitSize);
+  await expect.poll(aspectError).toBeLessThan(0.01);
+  await expect(summit).toBeInViewport();
   await expect(canvas).toBeVisible();
 });
 
