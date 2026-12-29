@@ -25,11 +25,14 @@ a:hover, h2 span { color:var(--ember) }
 .world :is(img,canvas,.shade,#landmarks) {
   position:absolute; inset:0; width:100%; height:100%;
 }
-.world {
+.atlas-frame {
   position:absolute; z-index:-1;
-  top:30%; right:0; transform:translateY(-30%);
+  top:30%; right:0;
   aspect-ratio:1672/941;
   width:clamp(calc(100dvh * 1672 / 941), 100%, 200dvh);
+}
+.world {
+  position:absolute; inset:-30% 0 auto; height:100%;
   background:radial-gradient(ellipse at 68% 32%,#654124,#23170f 50%,#090604 90%);
 }
 .world img { object-fit:cover }
@@ -160,9 +163,9 @@ h1 {
 @media (max-aspect-ratio: 6/5) {
   .compass { left:50%; top:62% }
   :root { --gutter:5vw }
+  .atlas-frame { inset:63% auto auto -43%; width:150% }
   .world {
-    inset:63% auto auto -43%; width:150%;
-    transform:translateY(-50%);
+    top:-50%;
     mask-image:linear-gradient(transparent,black 21%,black 90%,transparent);
   }
   .shade { background:linear-gradient(#0007,transparent 36%) }
@@ -184,15 +187,20 @@ h1 {
   .pin[href="#arkea"] span { left:calc(50% + var(--length) + .4em); top:50%; transform:translateY(-50%) }
 }
 @media (max-aspect-ratio: 2/3) {
-  #painting { --tilt:calc(17deg * var(--lift)) }
+  .atlas-frame { width:190%; top:61% }
   .world {
-    width:190%; top:61%;
+    --tilt:calc(17deg * var(--lift));
+    --zoom:1.34;
+    width:calc(100% * var(--zoom));
+    height:calc(100% * var(--zoom));
+    top:calc(-50% * var(--zoom));
+    left:calc(-33% - 60% * (var(--zoom) - 1));
     transform-origin:60% 50%;
-    transform:translate(calc(-33% + 21% * var(--lift)),-50%)
-      rotate(calc(-1 * var(--tilt))) scale(calc(1.34 - .34 * var(--lift)));
+    transform:translateX(calc(21% * var(--lift) / var(--zoom)))
+      rotate(calc(-1 * var(--tilt))) scale(calc(1 - (1 - 1 / var(--zoom)) * var(--lift)));
     mask-image:linear-gradient(transparent,black calc(21% - 15% * var(--lift)),black 90%,transparent);
   }
-  .pin { transform:translate(-50%,-50%) rotate(var(--tilt)) }
+  .pin { transform:translate(-50%,-50%) rotate(var(--tilt)) scale(var(--zoom)) }
 }
 @media (max-height:580px) and (aspect-ratio > 6/5) {
   header { padding-top:10px }

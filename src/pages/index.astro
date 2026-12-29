@@ -43,22 +43,24 @@ const route = [
     <main>
       <div id="painting">
         <div class="stage">
-          <div class="world">
-            <Image class="underpainting" src={painting} width={48} format="webp" quality={65} alt="" loading="eager" />
-            <picture>
-              <source type="image/avif" srcset={day.src} />
-              <img id="day" src={dayFallback.src} alt="" width="1672" height="941" fetchpriority="high" decoding="async" />
-            </picture>
-            <img id="night" data-src={nightFallback.src} data-avif={night.src} alt="" width="1672" height="941" fetchpriority="low" decoding="async" />
-            <canvas hidden aria-hidden="true"></canvas>
-            <div class="shade"></div>
-            <div id="landmarks" hidden role="group" aria-label="Career landmarks">
-              {route.map(([id, x, y]) =>
-                <a class="pin" href={"#" + id} data-x={x} data-y={y}>
-                  <span>{id === "arkea" ? "Arkéa" : experience.find(item => item.id === id)?.name}</span>
-                </a>
-              )}
-              <a class="pin source" href="#open-source" data-x="821" data-y="761"><span>Open source</span></a>
+          <div class="atlas-frame">
+            <div class="world">
+              <Image class="underpainting" src={painting} width={48} format="webp" quality={65} alt="" loading="eager" />
+              <picture>
+                <source type="image/avif" srcset={day.src} />
+                <img id="day" src={dayFallback.src} alt="" width="1672" height="941" fetchpriority="high" decoding="async" />
+              </picture>
+              <img id="night" data-src={nightFallback.src} data-avif={night.src} alt="" width="1672" height="941" fetchpriority="low" decoding="async" />
+              <canvas hidden aria-hidden="true"></canvas>
+              <div class="shade"></div>
+              <div id="landmarks" hidden role="group" aria-label="Career landmarks">
+                {route.map(([id, x, y]) =>
+                  <a class="pin" href={"#" + id} data-x={x} data-y={y}>
+                    <span>{id === "arkea" ? "Arkéa" : experience.find(item => item.id === id)?.name}</span>
+                  </a>
+                )}
+                <a class="pin source" href="#open-source" data-x="821" data-y="761"><span>Open source</span></a>
+              </div>
             </div>
           </div>
           <svg class="compass" viewBox="0 0 80 80" aria-hidden="true">

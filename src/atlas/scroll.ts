@@ -3,6 +3,7 @@ import type { Scene } from "./atlas.worker";
 
 const painting = document.querySelector<HTMLElement>("#painting")!;
 const stage = document.querySelector<HTMLElement>(".stage")!;
+const atlasFrame = document.querySelector<HTMLElement>(".atlas-frame")!;
 let canvas = document.querySelector("canvas")!;
 const day = document.querySelector<HTMLImageElement>("#day")!;
 const night = document.querySelector<HTMLImageElement>("#night")!;
@@ -96,12 +97,11 @@ function draw(now: number) {
 function resize() {
   end = painting.offsetHeight;
   distance = Math.max(1, end - stage.offsetHeight);
-  const world = canvas.parentElement!;
-  const w = world.clientWidth, h = world.clientHeight;
+  const w = atlasFrame.clientWidth, h = atlasFrame.clientHeight;
   const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2600000 / (w * h)));
   width = Math.floor(w * ratio);
   height = Math.floor(h * ratio);
-  clipLeft = Math.max(0, Math.floor((-world.offsetLeft - 2) * ratio));
+  clipLeft = Math.max(0, Math.floor((-atlasFrame.offsetLeft - 2) * ratio));
   invalidate();
 }
 
